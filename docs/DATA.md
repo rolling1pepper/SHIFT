@@ -44,7 +44,7 @@ Each map has ~20–28 callout points (`superRegionName` A/B/C/Mid…, `regionNam
 minimap transform (`xMultiplier`, `yMultiplier`, `xScalarToAdd`, `yScalarToAdd`) for drawing on minimap images —
 minimap art is a Riot asset: check Riot's developer policy before using it. Credit the source in the README.
 
-## 3. Riot Games Open Access (GRID) — optional, under evaluation
+## 3. Riot Games Open Access (GRID) — evaluated, not used in the MVP
 - Free self-serve API key (students, hobbyists, early-stage projects); no betting use; follow its terms separately from
   the hackathon data license. Key goes in the `GRID_API_KEY` env variable — never in code, chat or git.
 - Endpoints: Central Data `https://api-op.grid.gg/central-data/graphql`, Series State
@@ -54,8 +54,7 @@ minimap art is a Riot asset: check Riot's developer policy before using it. Cred
   (Challengers 2024 in many regions, VCT Kickoff 2024 Americas/EMEA/Pacific, Masters Madrid, start of VCT Americas
   Stage 1 2024); none overlap the hackathon repo. A 2024 series loaded (3 maps). Schema: player position / inventory /
   money exist at game level (a snapshot), per-round (segment) types show only kill stats by weapon (keyword-filtered).
-- Pending: `tools/grid_check2.py` (monthly coverage 2024–2026, whether repo series are reachable, full per-round
-  fields, root queries such as Loopfeed). Likely value: more matches for league-level baselines, not positions.
+- GRID Open Access (checked Dec 14, 2026): ~6,700 VALORANT series Jan 2024–Dec 2026 visible (VCT all regions incl. 2026, Masters, Champions, Challengers, GC Championship). Hackathon-repo VCT series are reachable; regional Game Changers series return "Requester forbidden". Only Central Data + Series State (snapshot state; per-round level shows only weaponKills); no event stream, so no utility or position timelines. Full schema introspection is blocked by GRID. Decision: not used in the MVP; mention as a future live-data source.
 
 ## 4. Sources we do NOT use
 - **VLR.gg** (and community scrapers/APIs built on it): its Terms prohibit systematically retrieving data to build a
