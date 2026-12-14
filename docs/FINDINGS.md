@@ -134,7 +134,7 @@ Looser definition (at least one zone in common): after win 57% vs 49%; after los
   promised 56.4%. No band of promises was off by more than 5 points.
 - **The five adaptation questions with the product definition** (difference from random order, 95% interval by series):
   after a won round 47.5% vs 41.4% (+5.7 to +6.6 points); after a lost round 44.5% vs 42.4% (+1.7 to +2.6); after losing to a
-  hit on that site 37.4% vs 36.8% (−0.1 to +1.3: no clear reaction); after 2+ hits in a row 37.8% vs 34.9% (+2.0 to +3.8); back
+  hit on that site 37.4% vs 36.8% (−0.1 to +1.3: no clear reaction); after 2+ hits in a row 37.8% vs 34.9% (+1.9 to +3.8); back
   to the first setup of the half after leaving it 15.6% vs 23.1% (−7.9 to −7.0: they drift, they do not return).
 - **Not stable:** a player's own lose-shift (r = 0.13) and hit-and-lost shift (r = 0.08). → do not promise
   "this player's logic of changes".

@@ -364,11 +364,21 @@ function fail(error: unknown) {
     h("p", { class: "note warn" }, "The data could not be loaded. Check the connection and reload the page."));
 }
 
-async function start() {
+function readAddress() {
   const params = new URLSearchParams(location.hash.slice(1));
   Object.assign(state, Object.fromEntries([...params].filter(([key]) => key in state)));
+}
+const openAddress = () => openTeam(index.teams.some((t) => t.id === state.team) ? state.team : DEFAULT_TEAM);
+
+async function start() {
+  readAddress();
   [index, maps, league] = await Promise.all([getJson<Index>("index.json"), getJson<Record<string, MapInfo>>("maps.json"),
     getJson<League>("league.json")]);
-  await openTeam(index.teams.some((t) => t.id === state.team) ? state.team : DEFAULT_TEAM);
+  await openAddress();
+  // Our own address updates use replaceState, which does not fire this: only links and typed addresses do.
+  addEventListener("hashchange", () => {
+    readAddress();
+    openAddress().then(() => scrollTo(0, 0), fail);
+  });
 }
 start().catch(fail);

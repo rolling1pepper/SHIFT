@@ -5,7 +5,7 @@ utility gives away, and how their Operator changes their tempo — and only show
 model had not seen.
 
 Entry to **Sky's The Limit 2026 — Cloud9 x JetBrains Hackathon**, Category 1 (VALORANT / Game Changers).
-Built in PyCharm. Status: research done (`docs/FINDINGS.md`), product in development.
+Built in PyCharm. How it works and how often its claims come true: [docs/METHOD.md](docs/METHOD.md). Every measurement: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Setup
 1. Clone the hackathon data **next to** this repo (never inside it, never commit it):
