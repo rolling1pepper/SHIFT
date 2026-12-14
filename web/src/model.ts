@@ -40,6 +40,14 @@ export interface Team extends TeamEntry {
   predictability: { repeat: RepeatClaim[]; usual: UsualClaim[] };
   tells: { cues: TellCue[]; sites: { map: string; plants: Record<string, number>; matches: number }[] };
   operator: TeamOperator;
+  one_side: OneSide[];
+}
+
+/** Every gadget of one agent starts in the zones of one site. See pipeline/one_side.py. */
+export interface OneSide extends Checked {
+  map: string; agent: string; site: string; k: number; n: number; matches: number; others: number;
+  teams: number; above: number; // other teams with enough rounds, and how many of them do it more often
+  players: [string, number][]; by_match: [number, number][]; won_there: [number, number]; won_elsewhere: [number, number];
 }
 
 export type Possession = Record<"rounds" | "died" | "died_mate" | "died_enemy" | "died_lost" | "survived" | "next_same" | "next_mate" | "next_none", number>;
@@ -78,6 +86,10 @@ export interface League {
   tells: {
     tested: number; promised: number; happened: number; usual: number; calibration: Band[];
     common: Record<string, CommonCue[]>; trust: Record<string, Record<string, { right: number; rounds: number }>>;
+  };
+  one_side: {
+    tested: number; promised: number; happened: number; others: number;
+    payoff: Record<string, { change: number; low: number; high: number; rounds: number }>;
   };
   operator: {
     full_buy: number; min_lean_cm: number; buys: TrackRecord; holders: TrackRecord; possession: Possession; effects: Effect[];

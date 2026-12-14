@@ -1,4 +1,4 @@
-type Child = Node | string | false;
+type Child = Node | string | false | undefined;
 type Props = Record<string, string | number | boolean | ((e: Event) => void)>;
 
 /** Text always goes in as text nodes, never as HTML: names come from the data. */
@@ -8,7 +8,7 @@ function build<T extends Element>(node: T, props: Props, children: Child[]): T {
     else if (value === true) node.setAttribute(key, "");
     else if (value !== false) node.setAttribute(key, String(value));
   }
-  node.append(...children.filter((c) => c !== false));
+  node.append(...children.filter((c) => c !== false && c !== undefined));
   return node;
 }
 

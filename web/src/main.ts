@@ -5,12 +5,13 @@ import { drawMap } from "./map";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots, usualSpot } from "./model";
 import { predictScreen } from "./predict";
+import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
 import type { Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
 
-interface State extends Filters { screen: "map" | "predict" | "tells" | "operator"; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
+interface State extends Filters { screen: "home" | "map" | "predict" | "tells" | "operator"; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
 const TIMES = ["10", "20", "30", "40"];
@@ -36,7 +37,7 @@ let lastRequest = 0;
 let selectedZone: number | null = null;
 let tableOpen = false;
 const state: State = {
-  screen: "map",
+  screen: "home",
   time: "20",
   team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "all",
 };
@@ -64,12 +65,12 @@ const mapOptions = () => tally(team.utility.contexts.map((c) => [c.map, c.rounds
 
 /** Replace choices the current team, map and side do not have. Runs on every render, so no filter can go stale. */
 function repair() {
+  if (!["home", "map", "predict", "tells", "operator"].includes(state.screen)) state.screen = "home";
   if (state.screen === "tells") Object.assign(state, { side: "att", player: "", patch: "", comp: "" });
   else if (state.screen === "operator") {
     Object.assign(state, { patch: "", comp: "" });
     if (!team.operator.holders.some((p) => p.player === state.player)) state.player = "";
-  } else if (state.screen !== "predict") state.screen = "map";
-  else Object.assign(state, { side: "def", patch: "", comp: "" }); // the index covers defense only, over all patches
+  } else if (state.screen === "predict") Object.assign(state, { side: "def", patch: "", comp: "" }); // the index covers defense only, over all patches
   const played = mapOptions().map(([map]) => map);
   if (!played.includes(state.map)) state.map = played[0]!;
   if (!SIDES.some(([id]) => id === state.side)) state.side = "def";
@@ -134,6 +135,7 @@ function filterBar() {
   const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map }));
   const player = select("Player", state.player, [["", "All players"],
     ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player }));
+  if (state.screen === "home") return h("div", { class: "filters" }, opponent);
   if (state.screen === "operator") {
     const played = new Set(players.map(([pid]) => pid));
     const holders = team.operator.holders.filter((p) => played.has(p.player)).sort((a, b) => b.k - a.k);
@@ -321,13 +323,16 @@ function render() {
   const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
   const c = team.coverage;
   app.replaceChildren(
-    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["map", "Utility map"], ["predict", "Predictability"], ["tells", "Attack tells"], ["operator", "Operator"]] as const).map(([id, text]) => h("button", {
+    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["home", "Overview"], ["map", "Utility map"], ["predict", "Predictability"], ["tells", "Attack tells"], ["operator", "Operator"]] as const).map(([id, text]) => h("button", {
       type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false", onclick: () => set({ screen: id }),
     }, text)))),
     filterBar(),
     h("p", { class: "coverage" }, `${team.name}: ${plural(c.matches, "match")}, ${plural(c.maps, "map")}, ` +
       `${plural(c.rounds, "round")}, ${c.first} to ${c.last}.`),
-    state.screen === "predict" ? predictScreen({
+    state.screen === "home" ? homeScreen({
+      index, league, maps, team, compact: innerWidth <= 560, showTip, hideTip,
+      onOpen: (target) => { set(target); scrollTo(0, 0); },
+    }) : state.screen === "predict" ? predictScreen({
       index, league, team, map: state.map, info: maps[state.map]!, player: state.player,
       onOpen: (c) => set({ screen: "map", view: "zones", side: "def", phase: "setup", ability: c.ability, player: c.player }, c.zones[0]),
     }) : state.screen === "tells" ? tellsScreen({

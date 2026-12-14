@@ -256,3 +256,33 @@ Attack: more groups than expected are significant for plant time (6 of 20) and s
 Haven 4, Summit 3, Pearl 2, Split 2, Sunset 1, Abyss 1, Ascent 1; last map 2026-09-03). Small samples — every Cloud9
 insight must show n. Cloud9 released its GC roster (Nov 19, 2026) and exited VALORANT (Dec 4, 2026), so frame the
 insight as self-scouting of Cloud9's recorded matches and position the tool for any team.
+
+## 9. One-sided defenses and the Cloud9 insight
+
+`pipeline/one_side.py`, run by `python -m pipeline export`. A round starts one-sided when every gadget (placeable ability) of an
+agent used in the buy phase or the first 5 s is in the zones of one bomb site. Agents with at least two gadgets: Chamber, Cypher,
+Killjoy, Veto, Viper, Vyse. Only rounds with at least two different gadgets count. Positions are the caster's.
+
+**The Cloud9 insight (Cloud9 GC, Haven, defense, Cypher played by sarie):** every gadget starts on the C side in **30 of 35
+rounds (86%)** over 4 matches: 5/9, 6/7, 9/9, 10/10. Other teams with Cypher there: 41%. None of 66 teams with >= 25 rounds does it
+more often. From the first two matches the method promised 53%; it happened in 19 of 19 later rounds. Careful estimate: 69%.
+- Rounds won: 8 of 10 when the attack went to C, 9 of 22 when it went elsewhere. Too few to prove anything.
+- The case was not picked by hand: the same search runs for every team and reports 78 cases in 54 teams.
+
+**Does the method hold?** Claims from the first 60% of matches (>= 15 rounds, >= 2 matches), at least 50% and 10 points above other teams:
+62 claims, 1,208 later rounds: promised 64%, happened 61%, other teams 46%. The plain count would have promised 77%.
+43 of 54 claims with >= 8 later rounds beat the other teams.
+- The pull toward other teams has strength 20. The strength that fitted the early matches best was 10, which promised 67% and reached
+  56–60%; we then took the most careful strength within 0.5% of the best fit. This rule was chosen after seeing that result.
+
+**Is a one-sided start a mistake? No.** Rounds won, one-sided minus balanced, same map, agent, hit site and gadgets, similar money on both
+teams (95% interval by series):
+
+| The attack goes | Change in rounds won | One-sided rounds |
+|---|---|---|
+| to the site with the gadgets | +2.2 points [+0.5, +3.9] | 5,808 |
+| elsewhere | −2.0 points [−3.7, −0.4] | 6,014 |
+
+Without the control for gadgets and money it looked like a pure loss (+0.6 and −3.0): poor rounds are more often one-sided. With the
+same team compared only with itself, the numbers point the same way but the intervals touch zero. So: a fair bet, as long as the
+opponent does not know. That last step is reasoning, not a measurement.

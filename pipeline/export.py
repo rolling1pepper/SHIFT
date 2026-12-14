@@ -7,6 +7,7 @@ from pathlib import Path
 from .abilities import ABILITIES, FUNCTIONS, PLACEMENTS
 from .config import BIN_CM, PHASES
 from .floor import floor_plan
+from .one_side import build as build_one_side
 from .predictability import build as build_predictability
 from .sniper import POSSESSION
 from .sniper import build as build_operator
@@ -41,6 +42,8 @@ SCHEMAS = {
         "tells": {"cues": dict.fromkeys(("map", "ability", "zone", "site", "chance", "usual", "others", "k", "n",
                                          "matches", "early", "later_k", "later_n")),
                   "sites": {"map": None, "plants": {IDS: None}, "matches": None}},
+        "one_side": dict.fromkeys(("map", "agent", "site", "k", "n", "matches", "chance", "others", "teams", "above",
+                                   "players", "by_match", "won_there", "won_elsewhere", "early", "later_k", "later_n")),
         "operator": {
             "buys": dict.fromkeys(("map", "side", "k", "n", "matches", "chance", "others", "early", "later_k", "later_n")),
             "holders": dict.fromkeys(("player", "k", "n", "matches", "last", "agents", "chance", "early", "later_k",
@@ -59,6 +62,10 @@ SCHEMAS = {
             "calibration": dict.fromkeys(("claims", "rounds", "promised", "happened")),
             "common": {IDS: dict.fromkeys(("ability", "zone", "site", "chance", "usual", "k", "n"))},
             "trust": {IDS: {IDS: {"right": None, "rounds": None}}}},
+        "one_side": {
+            **dict.fromkeys(("alpha", "tested", "rounds", "promised", "happened", "raw", "others", "above_others",
+                             "above_others_tested")),
+            "payoff": {IDS: dict.fromkeys(("change", "low", "high", "rounds"))}, "calibration": _BANDS},
         "operator": {
             **dict.fromkeys(("full_buy", "min_matches", "min_rounds", "min_lean_cm", "buy_alpha", "holder_alpha", "spots")),
             "buys": _TRACK, "holders": _TRACK, "possession": dict.fromkeys(POSSESSION),
@@ -101,6 +108,7 @@ def export(dataset, zones, out_dir, log=print):
     claims, league = build_predictability(dataset.rounds, zones)
     tells, league["tells"] = build_tells(dataset.rounds, zones)
     operator, league["operator"] = build_operator(dataset.rounds, zones)
+    one_side, league["one_side"] = build_one_side(dataset.rounds, zones)
     _write(out_dir / "league.json", league, "league")
     by_team = defaultdict(list)
     for r in dataset.rounds:
@@ -114,7 +122,8 @@ def export(dataset, zones, out_dir, log=print):
         _write(out_dir / "teams" / f"{team}.json",
                {**entry, "players": {p: dataset.players.get(p, p) for p in sorted(pids)}, "utility": utility,
                 "predictability": {k: [c for c in rows if c["player"] in pids] for k, rows in claims.items()},
-                "tells": tells.get(team, {"cues": [], "sites": []}), "operator": operator[team]}, "team")
+                "tells": tells.get(team, {"cues": [], "sites": []}), "operator": operator[team],
+                "one_side": one_side.get(team, [])}, "team")
         index.append(entry)
     _write(out_dir / "index.json", {"teams": index, "abilities": ABILITIES, "placements": PLACEMENTS,
                                     "functions": FUNCTIONS, "phases": PHASES, "bin_cm": BIN_CM,

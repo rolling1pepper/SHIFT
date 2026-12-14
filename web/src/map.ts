@@ -109,7 +109,7 @@ export function drawMap(o: MapOptions): SVGElement {
   // Lines first, so that no line crosses an icon.
   places.forEach(([x, y], i) => {
     const [hx, hy] = homes[i]!;
-    if (Math.hypot(x - hx, y - hy) > 6) marks.append(s("path", { class: "leader", d: `M${hx} ${hy}L${x} ${y}` }), s("circle", { class: "home", cx: hx, cy: hy, r: 3.5 }));
+    if (Math.hypot(x - hx, y - hy) > 6) marks.append(s("path", { class: "leader", d: `M${hx} ${hy}L${x} ${y}` }), s("circle", { class: "anchor", cx: hx, cy: hy, r: 3.5 }));
   });
   o.markers?.forEach((m, i) => {
     const [x, y] = places[i]!;
