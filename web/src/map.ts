@@ -6,11 +6,12 @@ import type { Cell, MapInfo, Point } from "./model";
 
 const SIZE = 1000;
 const PAD = 16;
-const MARKER = 19; // radius
+const MARKER = 19; // half the side of a sign
+const NAME = 12; // font size of a zone name
 const FAR = 50_000; // cm: zone shapes are cut by the floor outline, not by a radius
 
 export interface ZoneValue { share: number; lines: string[] }
-/** One habit drawn on the overview: an icon with a ring that fills up with the share of rounds. */
+/** One habit drawn on the overview: a sign that fills up with the share of rounds, and a plate with the number. */
 export interface Marker { key: string; icon: string; at: Point; share: number; text?: string; lines: string[]; onPick: () => void }
 export interface MapOptions {
   info: MapInfo;
@@ -19,7 +20,7 @@ export interface MapOptions {
   grid: Cell[] | null;
   markers: Marker[] | null;
   binCm: number;
-  compact: boolean; // narrow screens: bigger icons
+  zoom: number; // icons and letters grow by this much where the map is drawn small
   selected: number | null;
   onSelect: (zone: number) => void;
   showTip: (target: Element, lines: string[]) => void;
@@ -43,14 +44,15 @@ export function drawMap(o: MapOptions): SVGElement {
 
   const areas = s("g", { "clip-path": "url(#floor)" });
   const borders = s("g", { "clip-path": "url(#floor)", class: "borders" });
-  const sites = s("g", { "clip-path": "url(#floor)", class: "sites" });
+  const sites = s("g", { "clip-path": "url(#floor)", class: "plants" });
   const dots = s("g"), labels = s("g", { class: "labels", "aria-hidden": "true" });
 
-  const radius = o.compact ? MARKER * 1.7 : MARKER;
+  const radius = MARKER * o.zoom, font = NAME * o.zoom, plate = 17 * o.zoom;
   const width = spanX * scale + 2 * PAD, height = spanY * scale + 2 * PAD;
   const homes = (o.markers ?? []).map((m) => px(turn(m.at)));
-  const places = spread(homes, 2 * radius + (o.compact ? 26 : 18), width, height);
+  const places = spread(homes, 2 * radius + plate + 2, width, height);
 
+  const written: { x: number; y: number; half: number }[] = [];
   const points = o.info.zones.map(([, x, y]) => turn([x, y]));
   zoneShapes(points, FAR).forEach((shape, i) => {
     // Callouts at the very same point are one zone: the pipeline counts it under the first name.
@@ -80,14 +82,21 @@ export function drawMap(o: MapOptions): SVGElement {
     const showShare = value !== undefined && !o.grid && step >= 2;
     const short = name.replace(/^(Att|Def)\w+ Side /, "$1. ");
     // Names near the edge of the drawing are anchored so that they stay inside it.
-    const half = short.length * 3.6;
+    const half = short.length * font * .28;
     const x = Math.min(Math.max(cx, half + 2), width - half - 2);
     // On the overview a name steps aside for the icons, or is left out: the tooltip still has it.
     const free = (y: number) => places.every(([mx, my]) =>
-      Math.abs(mx - x) > radius + half || y < my - radius - 4 || y - 12 > my + radius + 16);
-    const y = [0, -16, 16, -32, 32, -48, 48].map((d) => cy + d + (showShare ? -4 : 4)).find(free);
-    if (y !== undefined) label.append(s("text", { x, y, class: "name" }, short));
-    if (showShare) label.append(s("text", { x, y: cy - 2, dy: "1em", class: "pct" }, `${Math.round(value.share * 100)}%`));
+      Math.abs(mx - x) > radius + half || y < my - radius - 4 || y - font > my + radius + plate) &&
+      written.every((w) => Math.abs(w.x - x) > w.half + half + 4 || Math.abs(w.y - y) > font);
+    const y = [0, -16, 16, -32, 32, -48, 48].map((d) => cy + d * o.zoom + (showShare ? -4 : 4)).find(free);
+    if (y !== undefined) {
+      label.append(s("text", { x, y, class: "name", "font-size": font }, short));
+      written.push({ x, y, half });
+    }
+    if (showShare) {
+      label.append(s("text", { x, y: cy - 2, dy: "1em", class: "pct", "font-size": font * 1.45 }, `${Math.round(value.share * 100)}%`));
+      written.push({ x, y: cy - 2 + font * 1.45, half: font * 1.3 });
+    }
     labels.append(label);
   });
 
@@ -113,7 +122,8 @@ export function drawMap(o: MapOptions): SVGElement {
   });
   o.markers?.forEach((m, i) => {
     const [x, y] = places[i]!;
-    const around = 2 * Math.PI * radius;
+    const text = m.text ?? `${Math.round(m.share * 100)}%`, side = 2 * radius;
+    const wide = Math.max(side, text.length * plate * .52 + 8 * o.zoom), filled = side * Math.min(m.share, 1);
     const node = s("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, class: "marker", tabindex: 0, role: "button",
       "data-key": `marker:${m.key}`, "data-marker": m.key, "aria-label": m.lines.join(", "),
       onclick: m.onPick, onpointerleave: o.hideTip, onblur: o.hideTip,
@@ -124,10 +134,12 @@ export function drawMap(o: MapOptions): SVGElement {
         m.onPick();
       },
     },
-    s("circle", { r: radius, class: "disc" }),
-    s("circle", { r: radius, class: "ring", transform: "rotate(-90)", "stroke-dasharray": `${m.share * around} ${around}` }),
-    iconPath(m.icon, radius),
-    s("text", { y: radius + (o.compact ? 20 : 14) }, m.text ?? `${Math.round(m.share * 100)}%`));
+    s("rect", { x: -radius, y: -radius, width: side, height: side, class: "back" }),
+    s("rect", { x: -radius, y: radius - filled, width: side, height: filled, class: "fill" }),
+    iconPath(m.icon, radius * 1.35),
+    s("rect", { x: -radius, y: -radius, width: side, height: side, class: "frame" }),
+    s("rect", { x: -wide / 2 - 1.2, y: radius, width: wide + 2.4, height: plate, class: "plate" }),
+    s("text", { y: radius + plate * .79, "font-size": plate * .82 }, text));
     marks.append(node);
   });
   const box = [spanX, spanY].map((span) => (span * scale + 2 * PAD).toFixed(0));

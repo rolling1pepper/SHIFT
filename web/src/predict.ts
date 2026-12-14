@@ -58,7 +58,7 @@ function repeatCard(o: PredictOptions) {
   const up = claims.filter((c) => c.index >= marked).sort((a, b) => b.index - a.index);
   const down = claims.filter((c) => c.index <= -marked).sort((a, b) => a.index - b.index);
   const like = claims.length - up.length - down.length;
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("h2", {}, "Who repeats the same setup"),
     h("p", { class: "muted" }, "How often a defender uses a placeable from exactly the same zones as in the round before, " +
       "compared with all other players on the same ability and map. All their matches in the data, with any team."),
@@ -79,7 +79,7 @@ function usualCard(o: PredictOptions) {
   const found = o.team.predictability.usual.filter((c) => c.map === o.map && (!o.player || c.player === o.player))
     .sort((a, b) => b.promised - a.promised);
   const all = found.filter((c) => c.promised >= NO_HABIT), rest = found.filter((c) => c.promised < NO_HABIT);
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("h2", {}, `What to expect on ${title(o.map)}`),
     h("p", { class: "muted" }, "Each player's most used setup on defense, and the chance to see exactly it in a new round when they use the ability."),
     all.length ? h("ol", { class: "habits" }, ...all.slice(0, USUAL_LENGTH).map((c) => {
@@ -108,7 +108,7 @@ const QUESTIONS: [string, string, string][] = [
 ];
 
 function adaptationCard(league: League) {
-  return h("section", { class: "card later" },
+  return h("section", { class: "part later" },
     h("h2", {}, "How defenders adapt between rounds"),
     h("p", { class: "muted" }, "All teams together. Share of rounds with the same setup, against the same setups in random order. " +
       "We checked single players too: their reactions were not stable, so there is no personal version."),
@@ -124,7 +124,7 @@ function adaptationCard(league: League) {
 }
 
 function calibrationCard(league: League) {
-  return h("section", { class: "card later" },
+  return h("section", { class: "part later" },
     h("h2", {}, "Promised and what happened"),
     h("p", { class: "muted" }, `We made ${league.usual_tested} “usual setup” claims from earlier matches and counted later ones. ` +
       "On the dashed line, promises come true exactly as often as we say."),

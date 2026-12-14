@@ -14,5 +14,7 @@ function build<T extends Element>(node: T, props: Props, children: Child[]): T {
 
 export const h = (tag: string, props: Props = {}, ...children: Child[]): HTMLElement =>
   build(document.createElement(tag), props, children);
+/** A site letter drawn like a gate number. */
+export const gate = (site: string) => h("b", { class: "site" }, site);
 export const s = (tag: string, props: Props = {}, ...children: Child[]): SVGElement =>
   build(document.createElementNS("http://www.w3.org/2000/svg", tag) as SVGElement, props, children);

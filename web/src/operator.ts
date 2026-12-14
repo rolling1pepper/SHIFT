@@ -5,7 +5,7 @@ import { drawMap } from "./map";
 import type { ZoneValue } from "./map";
 import { shareStep } from "./model";
 import type { Effect, Index, League, MapInfo, Possession, Side, Team } from "./model";
-import { percent, plural, points, title } from "./text";
+import { day, percent, plural, points, title } from "./text";
 
 export interface OperatorOptions {
   index: Index;
@@ -18,7 +18,7 @@ export interface OperatorOptions {
   time: string;
   timeControl: HTMLElement;
   legend: HTMLElement;
-  compact: boolean;
+  zoom: number;
   showTip: (target: Element, lines: string[]) => void;
   hideTip: () => void;
 }
@@ -55,7 +55,7 @@ function mapCard(o: OperatorOptions) {
   const who = o.player ? o.team.players[o.player] ?? o.player : o.team.name;
   const heading = `${title(o.map)}, ${SIDES[o.side]}: where ${own ? `${who} stands` : "teams stand"} with the Operator`;
   const sorted = [...rounds].sort((a, b) => b[1] - a[1]);
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, heading), h("p", { class: "muted" },
         `${o.time} s after the buy phase, while the starting holder is alive: ${plural(n, "round")}.`)),
@@ -63,7 +63,7 @@ function mapCard(o: OperatorOptions) {
     !own ? h("p", { class: "note warn" }, `Not enough evidence for ${who}: no place was used in 3 or more matches. ` +
       (n ? "Shown: all teams together." : "All teams together have too few rounds here too."))
       : n < FEW_ROUNDS && h("p", { class: "note warn" }, `Only ${plural(n, "round")}: read it as a record, not a habit.`),
-    drawMap({ info: o.info, label: heading, values, grid: null, markers: null, binCm: o.index.bin_cm, compact: o.compact,
+    drawMap({ info: o.info, label: heading, values, grid: null, markers: null, binCm: o.index.bin_cm, zoom: o.zoom,
       selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip }),
     o.legend,
     h("p", { class: "muted" }, "Careful with “their spot”: in our tests a sniper's favourite place predicted later rounds barely better " +
@@ -77,10 +77,10 @@ function mapCard(o: OperatorOptions) {
 
 function buyCard(o: OperatorOptions) {
   const rows = (["def", "att"] as const).flatMap((side) => o.team.operator.buys.filter((b) => b.map === o.map && b.side === side));
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("h2", {}, `How often they have it on ${title(o.map)}`),
     h("p", { class: "muted" }, `Chance of an Operator in a round where the team's gear is worth ${o.league.operator.full_buy.toLocaleString("en")} ` +
-      "or more. Few rounds lean on other teams (the white mark)."),
+      "or more. Few rounds lean on other teams (the yellow mark)."),
     rows.length ? h("ol", { class: "cues" }, ...rows.map((b) => h("li", {},
       h("span", { class: "wide" }, h("strong", {}, title(SIDES[b.side])),
         h("small", {}, `${b.k} of ${plural(b.n, "such round")}, ${plural(b.matches, "match")}`), checked(b)),
@@ -91,7 +91,7 @@ function buyCard(o: OperatorOptions) {
 function holderCard(o: OperatorOptions) {
   const { holders, leans } = o.team.operator;
   const sorted = holders.filter((p) => !o.player || p.player === o.player).sort((a, b) => b.chance - a.chance);
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("h2", {}, "Who holds it"),
     h("p", { class: "muted" }, "Chance that this player starts with the Operator when the team has one and the player is on the server. All maps, both sides."),
     sorted.length ? h("ol", { class: "cues" }, ...sorted.slice(0, HOLDERS).map((p) => {
@@ -101,7 +101,7 @@ function holderCard(o: OperatorOptions) {
         ? lean.early! * lean.later > 0 ? ", held in later matches" : ", not confirmed in later matches" : ", not tested yet";
       return h("li", {},
         h("span", { class: "wide" }, h("strong", {}, o.team.players[p.player] ?? p.player),
-          h("small", {}, `${p.k} of ${plural(p.n, "round")}, ${plural(p.matches, "match")}, last ${p.last}. ` +
+          h("small", {}, `${p.k} of ${plural(p.n, "round")}, ${plural(p.matches, "match")}, last ${day(p.last)}. ` +
             p.agents.map(([agent, n]) => `${title(agent)} ${n}`).join(", ")),
           checked(p),
           !!stands && h("small", { class: "good" }, `On defense about ${(Math.abs(lean.cm) / 100).toFixed(1)} m ` +
@@ -115,7 +115,7 @@ function possessionCard(o: OperatorOptions) {
   const own = o.team.operator.possession, all = o.league.operator.possession;
   const row = (text: string, key: keyof Possession, of: keyof Possession) => h("tr", {}, h("td", {}, text),
     h("td", {}, own[of] ? percent(own[key] / own[of]) : "–"), h("td", {}, `${own[key]} of ${own[of]}`), h("td", {}, percent(all[key] / all[of])));
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("h2", {}, "Where the Operator goes next"),
     h("p", { class: "muted" }, "All maps, both sides."),
     h("table", {}, h("thead", {}, h("tr", {}, ...["", "They", "Rounds", "All teams"].map((t) => h("th", {}, t)))),
@@ -151,7 +151,7 @@ function effectCard(league: League) {
   const signed = (v: number, e: Effect) => name(e).seconds || name(e).count
     ? `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}${name(e).seconds ? " s" : ""}` : `${points(v)} points`;
   const plain = (v: number, e: Effect) => name(e).seconds ? `${v.toFixed(0)} s` : name(e).count ? v.toFixed(1) : percent(v);
-  return h("section", { class: "card later" },
+  return h("section", { class: "part later" },
     h("h2", {}, "What an Operator changes in the round"),
     h("p", { class: "muted" }, "All teams. Full buys of the same team on the same map and side, with and without an Operator."),
     h("table", {}, h("thead", {}, h("tr", {}, ...["", "Without", "Change", "95% interval", "Groups"].map((t) => h("th", {}, t)))),
@@ -163,7 +163,7 @@ function effectCard(league: League) {
 
 function proofCard(league: League) {
   const { buys, holders, lean } = league.operator;
-  return h("section", { class: "card later" },
+  return h("section", { class: "part later" },
     h("h2", {}, "Promised and what happened"),
     h("p", {}, `Who holds it: ${holders.tested} claims promised ${percent(holders.promised)}, it happened in ${percent(holders.happened)} of later rounds. ` +
       `How often they have it: ${buys.tested} claims, promised ${percent(buys.promised)}, happened ${percent(buys.happened)}.`),
@@ -174,5 +174,5 @@ function proofCard(league: League) {
 }
 
 export const operatorScreen = (o: OperatorOptions) => h("main", { class: "predict" },
-  h("div", { class: "stack" }, mapCard(o), effectCard(o.league), proofCard(o.league)),
-  h("div", { class: "stack" }, buyCard(o), holderCard(o), possessionCard(o)));
+  h("div", { class: "stack" }, mapCard(o), effectCard(o.league)),
+  h("div", { class: "stack" }, buyCard(o), holderCard(o), possessionCard(o), proofCard(o.league)));

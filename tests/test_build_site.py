@@ -41,6 +41,7 @@ def test_aggregates_pass(site):
     ("teams/1.json", {**team(), "rounds": []}),
     ("rounds.json", {}),
     ("notes.txt", "x"),
+    ("data.woff2", "x"),  # only the typeface itself may be binary
     ("index.html", "http://localhost:5173"),
     ("index.html", "00000000-0000-4000-8000-000000000000"),
 ])

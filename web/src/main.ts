@@ -1,3 +1,4 @@
+import "@fontsource-variable/overpass/index.css";
 import "./style.css";
 import { h } from "./dom";
 import { iconKey, iconLabel, iconSvg } from "./icons";
@@ -8,7 +9,7 @@ import { predictScreen } from "./predict";
 import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
-import { percent, plural, title } from "./text";
+import { day, percent, plural, title } from "./text";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
 
 interface State extends Filters { screen: "home" | "map" | "predict" | "tells" | "operator"; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
@@ -126,6 +127,36 @@ function segmented(label: string, value: string, options: [string, string][], on
     }, text))));
 }
 
+/** Teams by how much there is to say about them: a small sample is visible before the choice. */
+const SAMPLES: [string, (matches: number) => boolean][] = [
+  ["5 or more matches", (n) => n >= 5], ["3 or 4 matches", (n) => n === 3 || n === 4], ["1 or 2 matches: little to show", (n) => n < 3]];
+function opponentPicker() {
+  const teams = [...index.teams].sort((a, b) => a.name.localeCompare(b.name));
+  return dropdown("Opponent", SAMPLES.map(([label, fits]) => h("optgroup", { label }, ...teams.filter((t) => fits(t.coverage.matches))
+    .map((t) => h("option", { value: t.id, selected: t.id === state.team }, t.name)))), (id) => void openTeam(id).catch(fail));
+}
+
+const SCREENS = [["home", "Overview", "The strongest reads"], ["map", "Utility map", "Where their gadgets go"], ["predict", "Predictability", "Who repeats a setup"],
+  ["tells", "Attack tells", "Which site comes next"], ["operator", "Operator", "Who holds it and where"]] as const;
+const word = (n: number, text: string) => plural(n, text).replace(/^\d+ /, "");
+
+function topBar() {
+  const c = team.coverage;
+  const fact = (value: string, label: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
+  return h("header", {},
+    h("div", { class: "sign" }, h("h1", {}, "SHIFT"), opponentPicker(),
+      h("dl", { class: "facts" }, fact(String(c.matches), word(c.matches, "match")), fact(String(c.maps), word(c.maps, "map")),
+        fact(c.rounds.toLocaleString("en"), word(c.rounds, "round")), fact(c.first === c.last ? day(c.last) : `${day(c.first, c.last)} to ${day(c.last)}`, "played"))),
+    h("nav", {}, ...SCREENS.map(([id, text, about]) => h("button", {
+      type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false",
+      // Attack tells is about attack only; the other screens start on defense.
+      onclick: () => set({ screen: id, side: state.screen === "tells" ? "def" : state.side }),
+    }, text, h("small", {}, about)))));
+}
+
+/** The map keeps readable letters when the window makes it small. */
+const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;
+
 function filterBar() {
   const here = slices();
   const withRounds = (text: string, n: number) => `${text} (${plural(n, "round")})`;
@@ -133,26 +164,21 @@ function filterBar() {
   const patches = here.filter((c) => c.patch && compKey(c.comp) === state.comp).sort((a, b) => b.patch.localeCompare(a.patch, "en", { numeric: true }));
   const comps = here.filter((c) => c.comp.length && c.patch === state.patch).sort((a, b) => b.rounds - a.rounds);
   const players = tally((current()?.players ?? []).map(([pid, , n]): [string, number] => [pid, n]));
-  const teams = [...index.teams].sort((a, b) => a.name.localeCompare(b.name));
-  const opponent = select("Opponent", state.team, teams.map((t) => [t.id, `${t.name} (${plural(t.coverage.matches, "match")})`]),
-      (id) => void openTeam(id).catch(fail));
   const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map }));
   const player = select("Player", state.player, [["", "All players"],
     ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player }));
-  if (state.screen === "home") return h("div", { class: "filters" }, opponent);
   if (state.screen === "operator") {
     const played = new Set(players.map(([pid]) => pid));
     const holders = team.operator.holders.filter((p) => played.has(p.player)).sort((a, b) => b.k - a.k);
-    return h("div", { class: "filters" }, opponent, map, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
+    return h("div", { class: "filters" }, map, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
       select("Holder", state.player, [["", "Everyone"], ...holders.map((p): [string, string] =>
         [p.player, `${playerName(p.player)} (${plural(p.k, "Operator round")})`])], (pid) => set({ player: pid })));
   }
-  if (state.screen === "tells") return h("div", { class: "filters" }, opponent, map);
-  if (state.screen === "predict") return h("div", { class: "filters" }, opponent, map, player);
-  return h("div", { class: "filters" }, opponent, map,
+  if (state.screen === "tells") return h("div", { class: "filters" }, map);
+  if (state.screen === "predict") return h("div", { class: "filters" }, map, player);
+  return h("div", { class: "filters" }, map,
     segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
     segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
-    h("span", { class: "break" }),
     player,
     select("Patch", state.patch, [["", "All patches"],
       ...patches.map((c): [string, string] => [c.patch, withRounds(c.patch, c.rounds)])], (patch) => set({ patch })),
@@ -185,7 +211,7 @@ function habit(s: Spot) {
 
 function habitList(found: Spot[]) {
   const solid = habits(found);
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("h2", {}, "Most repeated placeables"),
     h("p", { class: "muted" }, `What they did ${phaseText()}. Past rounds, not a forecast.`),
     solid.length
@@ -264,23 +290,23 @@ function overviewCard(found: Spot[]) {
   const heading = `${title(state.map)}: what ${state.player ? playerName(state.player) : team.name} ` +
     `${state.side === "def" ? "places on defense" : "places on attack"}`;
   const icons = [...new Set(markers.map((m) => m.icon))];
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `Used ${phaseText()}. ${plural(rounds, "round")} with these filters.`)),
       h("div", { class: "map-controls" }, viewSwitch())),
     !shown.length && h("p", { class: "note warn" },
       `Not enough evidence: no placeable was used from the same zone in ${MIN_MATCHES} or more matches.`),
-    drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, compact: innerWidth <= 560, selected: null, onSelect: () => {}, showTip, hideTip }),
+    drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, zoom: zoom(), selected: null, onSelect: () => {}, showTip, hideTip }),
     shown.length > 0 && h("div", { class: "legend" }, ...icons.map((icon) => h("span", {}, iconSvg(icon, 16), iconLabel(icon))),
-      h("span", {}, "Ring and number = share of rounds with that agent. Click an icon for details.")),
+      h("span", {}, "Yellow fill and number = share of rounds with that agent. Click an icon for details.")),
     h("p", { class: "muted" }, mapCaption()));
 }
 
 function mapCard(found: Spot[]) {
   const picker = abilityPicker(found); // may change state.ability
   const ability = index.abilities[state.ability];
-  if (!ability) return h("section", { class: "card" }, h("p", { class: "empty" }, "No rounds with these filters."));
+  if (!ability) return h("section", { class: "part" }, h("p", { class: "empty" }, "No rounds with these filters."));
   const own = found.filter((s) => s.ability === state.ability);
   const sample = agentSample(current(), ability.agent, state.player);
   const values = new Map<number, ZoneValue>(own.map((s) => [s.zone, {
@@ -289,7 +315,7 @@ function mapCard(found: Spot[]) {
   }]));
   const grid = state.view === "grid" ? gridCells(team, state, state.ability, index.bin_cm) : null;
   const heading = `${ability.label}: where ${state.player ? playerName(state.player) : team.name} used it`;
-  return h("section", { class: "card" },
+  return h("section", { class: "part" },
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}. ` +
@@ -299,7 +325,7 @@ function mapCard(found: Spot[]) {
       `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Places need ${MIN_MATCHES}.`),
     ability.position_note !== null && h("p", { class: "note" }, ability.position_note),
     drawMap({
-      info: maps[state.map]!, label: heading, values, grid, markers: null, binCm: index.bin_cm, compact: innerWidth <= 560, selected: selectedZone,
+      info: maps[state.map]!, label: heading, values, grid, markers: null, binCm: index.bin_cm, zoom: zoom(), selected: selectedZone,
       onSelect: (zone) => set({}, zone === selectedZone ? null : zone), showTip, hideTip,
     }),
     grid ? h("p", { class: "muted" }, grid.length
@@ -321,7 +347,7 @@ function hideTip() { tip.hidden = true; }
 
 const footer = () => h("footer", { class: "muted" },
   h("p", {}, "Match data: GRID and Riot Games, provided by Cloud9 for the Sky's The Limit 2026 hackathon. This page shows aggregate results only; " +
-    "places and habits need at least 3 matches. Callout names: valorant-api.com."),
+    "places and habits need at least 3 matches. Callout names: valorant-api.com. Typeface: Overpass, SIL Open Font License."),
   h("p", {}, "SHIFT is not endorsed by Riot Games, Cloud9, GRID or JetBrains. VALORANT is a trademark of Riot Games, Inc. ",
     h("a", { href: "https://github.com/rolling1pepper/SHIFT" }, "Source code and method")));
 
@@ -329,38 +355,34 @@ function render() {
   const focused = document.activeElement?.getAttribute("data-key");
   repair();
   const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
-  const c = team.coverage;
+  app.className = state.screen === "home" ? "on-home" : "";
   app.replaceChildren(
-    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["home", "Overview"], ["map", "Utility map"], ["predict", "Predictability"], ["tells", "Attack tells"], ["operator", "Operator"]] as const).map(([id, text]) => h("button", {
-      type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false", 
-      // Attack tells is about attack only; the other screens start on defense.
-      onclick: () => set({ screen: id, side: state.screen === "tells" ? "def" : state.side }),
-    }, text)))),
-    filterBar(),
-    h("p", { class: "coverage" }, `${team.name}: ${plural(c.matches, "match")}, ${plural(c.maps, "map")}, ` +
-      `${plural(c.rounds, "round")}, ${c.first} to ${c.last}.`),
+    topBar(),
+    ...(state.screen === "home" ? [] : [filterBar()]),
     state.screen === "home" ? homeScreen({
-      index, league, maps, team, compact: innerWidth <= 560, showTip, hideTip,
+      index, league, maps, team, zoom: zoom(), showTip, hideTip,
       onOpen: (target) => { set(target); scrollTo(0, 0); },
     }) : state.screen === "predict" ? predictScreen({
       index, league, team, map: state.map, info: maps[state.map]!, player: state.player,
       onOpen: (c) => set({ screen: "map", view: "zones", side: "def", phase: "setup", ability: c.ability, player: c.player }, c.zones[0]),
     }) : state.screen === "tells" ? tellsScreen({
-      index, league, team, map: state.map, info: maps[state.map]!, compact: innerWidth <= 560, showTip, hideTip,
+      index, league, team, map: state.map, info: maps[state.map]!, zoom: zoom(), showTip, hideTip,
     }) : state.screen === "operator" ? operatorScreen({
       index, league, team, map: state.map, info: maps[state.map]!, side: state.side, player: state.player, time: state.time,
       timeControl: segmented("Second of the round", state.time, TIMES.map((t) => [t, t]), (time) => set({ time })),
-      legend: legend(), compact: innerWidth <= 560, showTip, hideTip,
+      legend: legend(), zoom: zoom(), showTip, hideTip,
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)),
     footer());
   hideTip();
+  const tab = app.querySelector<HTMLElement>('nav [aria-current="page"]')!; // on a phone the tabs scroll
+  tab.parentElement!.scrollLeft = tab.offsetLeft - (innerWidth - tab.offsetWidth) / 2;
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   history.replaceState(null, "", `#${new URLSearchParams(Object.entries(state).filter(([, v]) => v))}`);
 }
 
 function fail(error: unknown) {
   console.error(error);
-  app.replaceChildren(h("header", {}, h("h1", {}, "SHIFT")),
+  app.replaceChildren(h("header", { class: "sign" }, h("h1", {}, "SHIFT")),
     h("p", { class: "note warn" }, "The data could not be loaded. Check the connection and reload the page."));
 }
 

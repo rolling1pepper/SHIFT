@@ -15,7 +15,7 @@ from pipeline.config import MIN_MATCHES, WEB_DIR  # noqa: E402
 from pipeline.export import SCHEMAS, check_aggregate  # noqa: E402
 
 DIST = ROOT / "web" / "dist"
-EXPECTED = re.compile(r"^(index\.html|\.nojekyll|assets/[\w-]+\.(js|css)|(index|maps|league)\.json|teams/\d+\.json)$")
+EXPECTED = re.compile(r"^(index\.html|\.nojekyll|assets/[\w-]+\.(js|css)|assets/overpass-[\w-]+\.woff2|(index|maps|league)\.json|teams/\d+\.json)$")
 SECRETS = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}|occurredAt|GRID_API_KEY|[A-Z]:\\\\?Users|localhost")
 MAX_MB = 25
 
@@ -43,6 +43,8 @@ def check(dist):
         name = path.relative_to(dist).as_posix()
         if not EXPECTED.match(name):
             problems.append(f"unexpected file: {name}")
+            continue
+        if name.endswith(".woff2"):  # the typeface: binary, nothing of ours inside
             continue
         text = path.read_text(encoding="utf-8")
         if found := SECRETS.search(text):

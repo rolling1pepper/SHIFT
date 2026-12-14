@@ -40,7 +40,7 @@ The app opens with an overview: the strongest read on the opponent with its evid
 of claim came true. For Cloud9 GC it finds that all of Cypher's gadgets start on the C side of Haven in 30 of 35 rounds, against 41% for
 other teams.
 
-The utility map opens with every repeated placeable on one floor plan (our own icons, a ring for the
+The utility map opens with every repeated placeable on one floor plan (our own icons, signs that fill up with the
 share of rounds); a click opens one ability by zone, and a 3 m grid shows finer positions. Choose an opponent, map, side, time, player, patch or composition;
 numbers are always "k of n rounds" with the number of matches. The floor plans are our own:
 `pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. Nothing seen in fewer than 3 matches is exported.

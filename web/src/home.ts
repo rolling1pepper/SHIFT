@@ -1,5 +1,5 @@
 /** Start page: the strongest reads on one opponent, each with its evidence and track record. */
-import { h } from "./dom";
+import { gate, h } from "./dom";
 import { iconKey } from "./icons";
 import { drawMap } from "./map";
 import type { Marker } from "./map";
@@ -14,7 +14,7 @@ export interface HomeOptions {
   league: League;
   maps: Record<string, MapInfo>;
   team: Team;
-  compact: boolean;
+  zoom: number;
   onOpen: (target: Target) => void;
   showTip: (target: Element, lines: string[]) => void;
   hideTip: () => void;
@@ -65,7 +65,7 @@ function setupMap(o: HomeOptions, c: OneSide) {
     };
   });
   return markers.length > 0 && drawMap({ info, label: `${title(c.map)}: gadgets of ${title(c.agent)} at the start of the round`, values: new Map(), grid: null, markers,
-    binCm: o.index.bin_cm, compact: o.compact, selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip });
+    binCm: o.index.bin_cm, zoom: Math.max(o.zoom, 1.5), selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip });
 }
 
 function feature(o: HomeOptions, c: OneSide) {
@@ -75,33 +75,34 @@ function feature(o: HomeOptions, c: OneSide) {
   const [there, elsewhere] = [o.league.one_side.payoff.there, o.league.one_side.payoff.elsewhere];
   const record = ([k, n]: [number, number]) => `${k} of ${n}`;
   const map = setupMap(o, c);
-  return h("section", { class: `card feature${map ? "" : " narrow"}` },
+  const name = o.team.name;
+  const versus = (value: number, text: string, quiet = false) => h("div", { class: quiet ? "quiet" : "" }, h("b", {}, percent(value)),
+    h("span", {}, text, h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(value)}` }))));
+  return h("section", { class: `feature${map ? "" : " narrow"}` },
     h("div", { class: "feature-text" },
-      h("p", { class: "kicker" }, `Strongest read on ${o.team.name}`),
-      h("h2", {}, `On ${where}, ${agent}'s gadgets all start on the ${c.site} side`),
-      h("div", { class: "hero" },
-        h("div", {}, h("strong", {}, percent(c.k / c.n)), h("span", {}, `${c.k} of ${c.n} defense rounds, ${plural(c.matches, "match")}`)),
-        h("div", { class: "quiet" }, h("strong", {}, percent(c.others)), h("span", {}, `other teams with ${agent} here`))),
-      c.teams >= MIN_TEAMS && h("p", {}, c.above === 0
-        ? `None of the ${c.teams} other teams with enough rounds does it more often.`
-        : `${c.above} of ${c.teams} other teams with enough rounds do it more often.`),
-      h("div", {}, h("p", { class: "muted" }, "Match by match, oldest first"),
-        h("div", { class: "matches" }, ...c.by_match.map(([k, n]) => h("span", {},
-          h("span", { class: "column", "aria-hidden": "true" }, h("i", { style: `height:${percent(k / n)}` })), h("small", {}, `${k}/${n}`))))),
-      h("p", {}, badge(v, laterText(c)), c.early !== null && h("small", {}, `From the first matches we would have promised ${percent(c.early)}.`),
-        h("small", {}, `Careful estimate for the next round: ${percent(c.chance)}.`)),
-      h("div", { class: "advice" },
-        h("p", {}, h("strong", {}, `Playing against them: `), `${list(rest)} ${rest.length > 1 ? "start" : "starts"} without ${agent}'s gadgets in most rounds. You can choose the site before the round begins.`),
-        h("p", {}, h("strong", {}, `If this is your team: `), `the setup itself is a fair bet. Over all teams a one-sided start changes rounds won by ${points(there!.change)} points when the attack comes to it and ` +
-          `${points(elsewhere!.change)} when it goes elsewhere. The danger is being known: then the opponent picks the side. Break the pattern${always ? `; it was unbroken in ${always} of ${plural(c.matches, "match")}` : ""}.`)),
-      h("p", { class: "muted" }, `Their rounds won: ${record(c.won_there)} when the attack went to ${c.site}, ${record(c.won_elsewhere)} when it went elsewhere. Too few to prove anything. ` +
-        `Played by ${list(players)}. Counted: rounds with at least two different gadgets in the buy phase or the first 5 s.`),
-      h("p", {}, h("button", { type: "button", class: "link", "data-key": "feature",
-        onclick: () => o.onOpen({ screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" }) }, "Open on the utility map"))),
-    map);
+      h("h2", {}, `On ${where}, all of ${agent}'s gadgets start on the `, gate(c.site), " side"),
+      h("div", { class: "versus" },
+        versus(c.k / c.n, `${name}: ${c.k} of ${c.n} defense rounds`),
+        versus(c.others, `Other teams with ${agent} here` + (c.teams < MIN_TEAMS ? "" : c.above === 0
+          ? `. None of ${c.teams} does it more often` : `. ${c.above} of ${c.teams} do it more often`), true)),
+      h("div", { class: "record" },
+        h("div", { class: "matches" }, ...c.by_match.map(([k, n], i) => h("div", { class: "match" },
+          h("div", { class: "ticks", "aria-hidden": "true" }, ...Array.from({ length: n }, (_, j) => h("i", { class: n - j <= k ? "hit" : "" }))),
+          h("small", {}, h("strong", {}, `${k}/${n}`), i === 0 ? " first" : i === c.by_match.length - 1 ? " last" : "")))),
+        h("p", {}, badge(v, laterText(c)), c.early !== null && h("small", {}, `From the first matches we would have promised ${percent(c.early)}.`),
+          h("small", {}, `Careful estimate for the next round: ${percent(c.chance)}.`)))),
+    map,
+    h("div", { class: "advice" },
+      h("p", {}, h("strong", {}, "Playing against them"), `${list(rest)} ${rest.length > 1 ? "start" : "starts"} without ${agent}'s gadgets in most rounds. You can choose the site before the round begins.`,
+        h("br"), h("button", { type: "button", class: "link", "data-key": "feature",
+          onclick: () => o.onOpen({ screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" }) }, "Open on the utility map")),
+      h("p", {}, h("strong", {}, "If this is your team"), `The setup itself is a fair bet. Over all teams a one-sided start changes rounds won by ${points(there!.change)} points when the attack comes to it and ` +
+        `${points(elsewhere!.change)} when it goes elsewhere. The danger is being known: then the opponent picks the side. Break the pattern${always ? `; it was unbroken in ${always} of ${plural(c.matches, "match")}` : ""}.`),
+      h("p", {}, h("strong", {}, "What it is based on"), `Each bar above is a round, each column a match. Counted: rounds with at least two different gadgets in the buy phase or the first 5 s. Played by ${list(players)}. ` +
+        `Rounds won: ${record(c.won_there)} when the attack went to ${c.site}, ${record(c.won_elsewhere)} when it went elsewhere. Too few to prove anything.`)));
 }
 
-interface Read { kind: string; text: string; value: string; baseline: string; evidence: string; verdict: Verdict; later: string; strength: number; target: Target }
+interface Read { kind: string; where: string; text: string; site?: string; value: string; baseline: string; evidence: string; verdict: Verdict; later: string; strength: number; target: Target }
 
 function reads(o: HomeOptions, featured: OneSide | undefined): Read[] {
   const { team, index, maps } = o;
@@ -111,44 +112,60 @@ function reads(o: HomeOptions, featured: OneSide | undefined): Read[] {
   const best = (found: Read[]) => found.sort((a, b) => RANK[a.verdict] - RANK[b.verdict] || b.strength - a.strength).slice(0, PER_KIND);
 
   const sides = team.one_side.filter((c) => c !== featured).map((c): Read => ({
-    kind: "Defense", text: `${title(c.map)}: all of ${title(c.agent)}'s gadgets start on the ${c.site} side`, value: `≈${percent(c.chance)}`, baseline: `other teams ${percent(c.others)}`,
+    kind: "Defense", where: title(c.map), site: c.site, text: `All of ${title(c.agent)}'s gadgets start on the ${c.site} side`, value: `≈${percent(c.chance)}`, baseline: `other teams ${percent(c.others)}`,
     evidence: `${c.k} of ${c.n} rounds, ${plural(c.matches, "match")}`, verdict: sideVerdict(c), later: laterText(c), strength: c.chance - c.others,
     target: { screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" } }));
   const repeat = team.predictability.repeat.filter((c) => Math.abs(c.index) >= o.league.marked).map((c): Read => ({
-    kind: "Habit", text: `${name(c.player)} repeats the last ${label(c.ability)} setup ${c.index > 0 ? "more" : "less"} often than others`,
+    kind: "Habit", where: "All maps", text: `${name(c.player)} repeats the last ${label(c.ability)} setup ${c.index > 0 ? "more" : "less"} often than others`,
     value: `≈${percent(c.expected + c.index)}`, baseline: `others ${percent(c.expected)}`, evidence: `${c.repeats} of ${c.rounds} rounds, ${plural(c.matches, "match")}`,
     verdict: c.status === "held" ? "confirmed" : c.status === "not_held" ? "failed" : "untested",
     later: c.status === "held" || c.status === "not_held" ? `: ${points(c.later!)} points in ${c.later_rounds} rounds` : "",
     strength: Math.abs(c.index), target: { screen: "predict", player: c.player } }));
   const cues = team.tells.cues.map((c): Read => ({
-    kind: "Attack", text: `${title(c.map)}: early ${label(c.ability)} from ${zone(c.map, c.zone)} means ${c.site}`, value: `≈${percent(c.chance)}`, baseline: `usually ${percent(c.usual)}`,
+    kind: "Attack", where: title(c.map), site: c.site, text: `Early ${label(c.ability)} from ${zone(c.map, c.zone)} means ${c.site}`, value: `≈${percent(c.chance)}`, baseline: `usually ${percent(c.usual)}`,
     evidence: `${c.k} of ${c.n} rounds, ${plural(c.matches, "match")}`, verdict: verdict(c, c.usual), later: laterText(c),
     strength: (c.chance - c.usual) * Math.min(1, c.n / 10), target: { screen: "tells", map: c.map } }));
   const holders = team.operator.holders.filter((c) => c.chance >= 0.5).map((c): Read => ({
-    kind: "Operator", text: `${name(c.player)} holds the Operator`, value: `≈${percent(c.chance)}`, baseline: "one of five is 20%",
+    kind: "Operator", where: "All maps", text: `${name(c.player)} holds the Operator`, value: `≈${percent(c.chance)}`, baseline: "one of five is 20%",
     evidence: `${c.k} of ${c.n} rounds, ${plural(c.matches, "match")}`, verdict: verdict(c, 0.2), later: laterText(c),
     strength: c.chance, target: { screen: "operator", side: "def", player: "" } }));
   return [sides, cues, repeat, holders].flatMap(best);
 }
 
-const readCard = (o: HomeOptions, r: Read, i: number) => h("button", { type: "button", class: "card read", "data-key": `read:${i}`, onclick: () => o.onOpen(r.target) },
-  h("span", { class: "kicker" }, r.kind), h("strong", {}, r.text),
-  h("span", { class: "read-number" }, h("b", {}, r.value), ` ${r.baseline}`),
-  h("small", {}, r.evidence), badge(r.verdict, r.later));
+/** A line of the departures board. */
+const boardRow = (o: HomeOptions, r: Read, i: number) => h("button", { type: "button", class: "row", "data-key": `read:${i}`, onclick: () => o.onOpen(r.target) },
+  h("span", {}, r.kind), h("span", {}, r.where), h("strong", {}, r.text), h("span", {}, r.site !== undefined && gate(r.site)),
+  h("b", {}, r.value), h("span", {}, r.baseline, h("small", {}, r.evidence)), badge(r.verdict, r.later), h("span", { class: "go", "aria-hidden": "true" }, "→"));
+
+function board(o: HomeOptions, featured: OneSide | undefined) {
+  const found = reads(o, featured);
+  return h("section", { class: "board" }, h("h2", {}, featured ? `More reads on ${o.team.name}` : `Reads on ${o.team.name}`),
+    ...(found.length ? [h("div", { class: "row head", "aria-hidden": "true" }, ...["Type", "Map", "What to expect", "Site", "Chance", "Compare", "Track record", ""].map((t) => h("span", {}, t))),
+      ...found.map((r, i) => boardRow(o, r, i))]
+      : [h("p", { class: "note warn" }, `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. ` +
+        "Attack tells shows what works against every team.")]));
+}
 
 function proof(league: League) {
-  const rows: [string, number, number, number, string][] = [
-    ["All gadgets start on one side", league.one_side.tested, league.one_side.promised, league.one_side.happened, `other teams ${percent(league.one_side.others)}`],
-    ["A player's usual setup comes back", league.usual_tested, league.usual_promised, league.usual_happened, ""],
-    ["Early utility gives the site away", league.tells.tested, league.tells.promised, league.tells.happened, `usual share ${percent(league.tells.usual)}`],
-    ["Who holds the Operator", league.operator.holders.tested, league.operator.holders.promised, league.operator.holders.happened, "one of five is 20%"],
+  const { one_side, tells, operator } = league;
+  const rows: [string, number, number, number, number | null, string][] = [
+    ["All gadgets start on one side", one_side.tested, one_side.promised, one_side.happened, one_side.others, "other teams"],
+    ["A player's usual setup comes back", league.usual_tested, league.usual_promised, league.usual_happened, null, ""],
+    ["Early utility gives the site away", tells.tested, tells.promised, tells.happened, tells.usual, "usual share"],
+    ["Who holds the Operator", operator.holders.tested, operator.holders.promised, operator.holders.happened, 0.2, "one of five"],
   ];
-  return h("section", { class: "card" },
+  const at = (kind: string, v: number) => h("i", { class: kind, style: `left:${percent(v)}` });
+  return h("section", { class: "proof" },
     h("h2", {}, "Can you trust these numbers?"),
     h("p", { class: "muted" }, "We make each kind of claim from the earlier matches of all teams, then count what happened in the later ones. Kinds of reads that failed this test are not in the app."),
-    h("table", {}, h("thead", {}, h("tr", {}, ...["Claim", "Tested", "Promised", "Happened", "Without the read"].map((t) => h("th", {}, t)))),
-      h("tbody", {}, ...rows.map(([text, n, promised, happened, without]) => h("tr", {}, h("td", {}, text), h("td", {}, n.toLocaleString("en")),
-        h("td", {}, percent(promised)), h("td", {}, h("strong", {}, percent(happened))), h("td", {}, without || "–"))))));
+    h("div", { class: "legend" }, h("span", {}, h("i", { class: "key own" }), "happened"), h("span", {}, h("i", { class: "key promised" }), "promised"),
+      h("span", {}, h("i", { class: "key others" }), "without the read")),
+    h("table", {}, h("thead", {}, h("tr", {}, ...["Claim", "Tested", "From 0 to 100%", "Promised", "Happened", "Without the read"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, ...rows.map(([text, n, promised, happened, without, note]) => h("tr", {}, h("td", {}, h("strong", {}, text)), h("td", { "data-l": "Claims tested" }, n.toLocaleString("en")),
+        h("td", {}, h("div", { class: "scale", "aria-hidden": "true" }, without !== null && h("i", { class: "span", style: `left:${percent(without)};width:${percent(happened - without)}` }),
+          without !== null && at("others", without), at("promised", promised), at("own", happened))),
+        h("td", { "data-l": "Promised" }, percent(promised)), h("td", { "data-l": "Happened" }, h("strong", {}, percent(happened))),
+        h("td", { "data-l": "Without" }, without === null ? "–" : percent(without), h("small", {}, note)))))));
 }
 
 export function homeScreen(o: HomeOptions) {
@@ -158,12 +175,5 @@ export function homeScreen(o: HomeOptions) {
     const [x, y] = [order(a), order(b)];
     return x[1] - y[1] || x[0] - y[0] || x[2] - y[2];
   })[0];
-  const found = reads(o, featured);
-  return h("main", { class: "home" },
-    featured && feature(o, featured),
-    h("section", {}, h("h2", {}, featured ? "More reads" : `Reads on ${o.team.name}`),
-      found.length ? h("div", { class: "reads" }, ...found.map((r, i) => readCard(o, r, i)))
-        : h("p", { class: "note warn" }, `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. ` +
-          "Attack tells shows what works against every team.")),
-    proof(o.league));
+  return h("main", { class: "home" }, featured && feature(o, featured), board(o, featured), proof(o.league));
 }
