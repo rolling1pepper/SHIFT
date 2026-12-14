@@ -36,28 +36,33 @@ const bar = (value: number, mark?: number) => h("span", { class: "bar marked", "
 /** Share of the holder's rounds per zone at the chosen second. */
 function mapCard(o: OperatorOptions) {
   const mine = o.team.operator.spots.filter(([m, side, p, t]) =>
-    m === o.map && side === o.side && String(t) === o.time && (!o.player || p === o.player));
+    m === o.map && side === o.side && String(t) === o.time && p === o.player);
   const everybody = o.league.operator.spots.filter(([m, side, t]) => m === o.map && side === o.side && String(t) === o.time);
   const all = everybody.find(([, , , zone]) => zone === -1)?.[4] ?? 0;
   const usual = new Map(everybody.map(([, , , zone, k]) => [zone, all ? k / all : 0]));
   const rounds = new Map<number, number>();
   for (const [, , , , zone, k] of mine) rounds.set(zone, (rounds.get(zone) ?? 0) + k);
+  const own = rounds.size > 1; // the total and at least one place
+  if (!own) {
+    rounds.clear();
+    for (const [, , , zone, k] of everybody) rounds.set(zone, k);
+  }
   const n = rounds.get(-1) ?? 0;
   rounds.delete(-1);
   const values = new Map([...rounds].map(([zone, k]): [number, ZoneValue] => [zone, {
-    share: k / n, lines: [`${k} of ${n} rounds (${percent(k / n)})`, `All teams: ${percent(usual.get(zone) ?? 0)}`],
+    share: k / n, lines: [`${k} of ${n} rounds (${percent(k / n)})`, own ? `All teams: ${percent(usual.get(zone) ?? 0)}` : "All teams together"],
   }]));
   const who = o.player ? o.team.players[o.player] ?? o.player : o.team.name;
-  const heading = `${title(o.map)}, ${SIDES[o.side]}: where ${who} stands with the Operator`;
+  const heading = `${title(o.map)}, ${SIDES[o.side]}: where ${own ? `${who} stands` : "teams stand"} with the Operator`;
   const sorted = [...rounds].sort((a, b) => b[1] - a[1]);
   return h("section", { class: "card" },
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, heading), h("p", { class: "muted" },
         `${o.time} s after the buy phase, while the starting holder is alive: ${plural(n, "round")}.`)),
       h("div", { class: "map-controls" }, o.timeControl)),
-    n < FEW_ROUNDS && h("p", { class: "note warn" }, n
-      ? `Not enough evidence: only ${plural(n, "round")}. Read it as a record, not a habit.`
-      : "No round with an Operator here at this second."),
+    !own ? h("p", { class: "note warn" }, `Not enough evidence for ${who}: no place was used in 3 or more matches. ` +
+      (n ? "Shown: all teams together." : "All teams together have too few rounds here too."))
+      : n < FEW_ROUNDS && h("p", { class: "note warn" }, `Only ${plural(n, "round")}: read it as a record, not a habit.`),
     drawMap({ info: o.info, label: heading, values, grid: null, markers: null, binCm: o.index.bin_cm, compact: o.compact,
       selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip }),
     o.legend,
@@ -80,7 +85,7 @@ function buyCard(o: OperatorOptions) {
       h("span", { class: "wide" }, h("strong", {}, title(SIDES[b.side])),
         h("small", {}, `${b.k} of ${plural(b.n, "such round")}, ${plural(b.matches, "match")}`), checked(b)),
       h("span", { class: "number" }, h("strong", {}, `≈${percent(b.chance)}`), h("small", {}, `others ${percent(b.others)}`)),
-      bar(b.chance, b.others)))) : h("p", { class: "empty" }, "No full-buy rounds on this map."));
+      bar(b.chance, b.others)))) : h("p", { class: "empty" }, "Not enough evidence: fewer than 3 matches on this map."));
 }
 
 function holderCard(o: OperatorOptions) {
@@ -102,7 +107,7 @@ function holderCard(o: OperatorOptions) {
           !!stands && h("small", { class: "good" }, `On defense about ${(Math.abs(lean.cm) / 100).toFixed(1)} m ` +
             `${lean.cm > 0 ? "further forward" : "deeper"} than other Operator players${kept}`)),
         h("span", { class: "number" }, h("strong", {}, `≈${percent(p.chance)}`)), bar(p.chance));
-    })) : h("p", { class: "empty" }, "Nobody started a round with an Operator."),
+    })) : h("p", { class: "empty" }, "Nobody had it in 3 or more matches."),
     sorted.length > HOLDERS && h("p", { class: "muted" }, `${plural(sorted.length - HOLDERS, "other player")} held it less often.`));
 }
 

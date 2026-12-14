@@ -151,17 +151,21 @@ def positions(rounds):
 
 
 def spots(rounds, zones):
-    """(rows per team, league shares). Row: map, side, player, time, zone (-1 = all), rounds, matches."""
+    """(rows per team, league shares). Row: map, side, player ("" = every holder), time, zone (-1 = all), rounds, matches."""
     cells = defaultdict(set)
     for i, (r, side, team, p, t, x, y) in enumerate(positions(rounds)):
         for zone in (zones[r["map"]].zone_index(x, y), -1):
-            cells[(team, r["map"], side, p, int(t), zone)].add((r["series"], i))
-    teams, league = defaultdict(list), Counter()
+            for who in (p, ""):
+                cells[(team, r["map"], side, who, int(t), zone)].add((r["series"], i))
+    teams, league = defaultdict(list), defaultdict(set)
     for (team, *key), seen in sorted(cells.items()):
-        teams[team].append([*key, len(seen), len({s for s, _ in seen})])
-        m, side, _, t, zone = key
-        league[(m, side, t, zone)] += len(seen)
-    return teams, [[*key, n] for key, n in sorted(league.items())]
+        found = len({s for s, _ in seen})
+        if found >= MIN_MATCHES:
+            teams[team].append([*key, len(seen), found])
+        m, side, who, t, zone = key
+        if not who:
+            league[(m, side, t, zone)] |= seen
+    return teams, [[*key, len(seen)] for key, seen in sorted(league.items()) if len({s for s, _ in seen}) >= MIN_MATCHES]
 
 
 def lean(rounds, zones):
@@ -313,6 +317,8 @@ def build(rounds, zones):
                  "possession": {name: passed[t][name] for name in POSSESSION}}
              for t in {r[s] for r in rounds for s in ("att", "def")}}
     for key, rows in sorted(bought.items()):
+        if matches(rows) < MIN_MATCHES:
+            continue
         team, side, m = key
         (k, n), prior = count(rows), other_teams(bought, *key)
         teams[team]["buys"].append({"map": m, "side": side, "k": k, "n": n, "matches": matches(rows),
@@ -320,7 +326,7 @@ def build(rounds, zones):
                                     **tested(bought_later, key, buy_alpha)})
     for (team, p), rows in sorted(held.items()):
         k, n = count(rows)
-        if k:
+        if k and matches([x for x in rows if x.hit]) >= MIN_MATCHES:
             teams[team]["holders"].append({
                 "player": p, "k": k, "n": n, "matches": matches(rows), "last": max(x.date for x in rows)[:10],
                 "agents": Counter(x.extra for x in rows if x.hit).most_common(),

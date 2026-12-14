@@ -52,11 +52,11 @@ function setupMap(o: HomeOptions, c: OneSide) {
   const info = o.maps[c.map]!;
   const found = spots(o.team, filters, o.index.abilities).filter((s) => {
     const ability = o.index.abilities[s.ability]!;
-    return ability.agent === c.agent && ability.placement === "placeable" && s.matches >= 2;
+    return ability.agent === c.agent && ability.placement === "placeable";
   }).slice(0, MAX_MARKERS);
   const markers = found.map((s): Marker => {
     const ability = o.index.abilities[s.ability]!;
-    const cells = gridCells(o.team, filters, s.ability, o.index.phases, o.index.bin_cm);
+    const cells = gridCells(o.team, filters, s.ability, o.index.bin_cm);
     const [name, x, y] = info.zones[s.zone]!;
     return {
       key: `${s.ability}:${s.zone}`, icon: iconKey(ability.function), share: share(s), at: usualSpot(cells, info.zones, s.zone) ?? info.labels[s.zone] ?? [x, y],
@@ -64,7 +64,7 @@ function setupMap(o: HomeOptions, c: OneSide) {
       onPick: () => o.onOpen({ screen: "map", view: "zones", ...filters, ability: s.ability }),
     };
   });
-  return drawMap({ info, label: `${title(c.map)}: gadgets of ${title(c.agent)} at the start of the round`, values: new Map(), grid: null, markers,
+  return markers.length > 0 && drawMap({ info, label: `${title(c.map)}: gadgets of ${title(c.agent)} at the start of the round`, values: new Map(), grid: null, markers,
     binCm: o.index.bin_cm, compact: o.compact, selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip });
 }
 
@@ -74,7 +74,8 @@ function feature(o: HomeOptions, c: OneSide) {
   const always = c.by_match.filter(([k, n]) => k === n).length;
   const [there, elsewhere] = [o.league.one_side.payoff.there, o.league.one_side.payoff.elsewhere];
   const record = ([k, n]: [number, number]) => `${k} of ${n}`;
-  return h("section", { class: "card feature" },
+  const map = setupMap(o, c);
+  return h("section", { class: `card feature${map ? "" : " narrow"}` },
     h("div", { class: "feature-text" },
       h("p", { class: "kicker" }, `Strongest read on ${o.team.name}`),
       h("h2", {}, `On ${where}, ${agent}'s gadgets all start on the ${c.site} side`),
@@ -97,7 +98,7 @@ function feature(o: HomeOptions, c: OneSide) {
         `Played by ${list(players)}. Counted: rounds with at least two different gadgets in the buy phase or the first 5 s.`),
       h("p", {}, h("button", { type: "button", class: "link", "data-key": "feature",
         onclick: () => o.onOpen({ screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" }) }, "Open on the utility map"))),
-    setupMap(o, c));
+    map);
 }
 
 interface Read { kind: string; text: string; value: string; baseline: string; evidence: string; verdict: Verdict; later: string; strength: number; target: Target }
@@ -163,6 +164,6 @@ export function homeScreen(o: HomeOptions) {
     h("section", {}, h("h2", {}, featured ? "More reads" : `Reads on ${o.team.name}`),
       found.length ? h("div", { class: "reads" }, ...found.map((r, i) => readCard(o, r, i)))
         : h("p", { class: "note warn" }, `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. ` +
-          "The utility map still shows what they did, and Attack tells shows what works against every team.")),
+          "Attack tells shows what works against every team.")),
     proof(o.league));
 }

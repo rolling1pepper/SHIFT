@@ -30,8 +30,9 @@ export interface MapInfo {
   floor_matches: number;
 }
 export interface Context {
-  map: string; side: Side; patch: string; comp: string[]; rounds: number; matches: number;
-  players: [string, string, number][];
+  map: string; side: Side; patch: string; comp: string[]; // "" and [] = all patches, all compositions
+  rounds: number; matches: number;
+  players: [string, string, number, number][]; // player, agent, rounds, matches
 }
 type Row = (number | string)[];
 export interface Team extends TeamEntry {
@@ -57,7 +58,7 @@ export interface TeamOperator {
   holders: (Checked & { player: string; k: number; n: number; matches: number; last: string; agents: [string, number][] })[];
   /** cm further forward (+) or deeper (-) than other Operator players on defense */
   leans: { player: string; cm: number; samples: number; matches: number; early: number | null; later: number | null }[];
-  spots: [string, Side, string, number, number, number, number][]; // map, side, player, second, zone (-1 = all), rounds, matches
+  spots: [string, Side, string, number, number, number, number][]; // map, side, player ("" = all), second, zone (-1 = all), rounds, matches
   possession: Possession;
 }
 export interface Effect { side: Side; metric: string; without: number; change: number; low: number; high: number; groups: number }
@@ -108,7 +109,7 @@ export interface Filters {
   comp: string; // agents joined by "+", "" = every composition
 }
 
-/** A habit is shown only when it was seen in at least this many matches. */
+/** The export holds nothing seen in fewer matches (pipeline/utility.py). */
 export const MIN_MATCHES = 3;
 /** Pulls small samples down when habits are ranked. It never changes a number on screen. */
 const RANK_PRIOR = 6;
@@ -127,31 +128,21 @@ function column(fields: string[], name: string): number {
   return i;
 }
 
-export function matchingContexts(team: Team, f: Filters): Set<number> {
-  const out = new Set<number>();
-  team.utility.contexts.forEach((c, i) => {
-    if (c.map === f.map && c.side === f.side && (!f.patch || c.patch === f.patch) &&
-        (!f.comp || compKey(c.comp) === f.comp)) out.add(i);
-  });
-  return out;
+/** The one context that fits the filters, or -1 when it has too few matches to be exported. */
+export function contextIndex(team: Team, f: Pick<Filters, "map" | "side" | "patch" | "comp">): number {
+  return team.utility.contexts.findIndex((c) =>
+    c.map === f.map && c.side === f.side && c.patch === f.patch && compKey(c.comp) === f.comp);
 }
 
 /** Rounds and matches in which the agent was played (by the chosen player, if any). */
-export function agentSample(team: Team, contexts: Set<number>, agent: string, player: string): Sample {
-  let rounds = 0, matches = 0;
-  for (const i of contexts) {
-    const c = team.utility.contexts[i]!;
-    const played = c.players.filter(([pid, a]) => a === agent && (!player || pid === player));
-    if (!played.length) continue;
-    rounds += played.reduce((n, p) => n + p[2], 0);
-    matches += c.matches;
-  }
-  return { rounds, matches };
+export function agentSample(context: Context | undefined, agent: string, player: string): Sample {
+  const played = context?.players.filter(([pid, a]) => a === agent && (!player || pid === player)) ?? [];
+  return { rounds: played.reduce((n, p) => n + p[2], 0), matches: played.reduce((n, p) => n + p[3], 0) };
 }
 
-/** Rounds per ability and zone. Contexts never share a round, and one ability has one owner, so rows can be added up. */
+/** Rounds per ability and zone. One ability has one owner in a round, so the rows of several players can be added up. */
 export function spots(team: Team, f: Filters, abilities: Record<string, Ability>): Spot[] {
-  const contexts = matchingContexts(team, f);
+  const index = contextIndex(team, f);
   const at = (name: string) => column(team.utility.zone_fields, name);
   const suffix = f.phase === "any" ? "" : `_${f.phase}`;
   const ctx = at("context"), pid = at("player"), ab = at("ability"), zoneAt = at("zone");
@@ -161,10 +152,10 @@ export function spots(team: Team, f: Filters, abilities: Record<string, Ability>
   for (const row of team.utility.zones) {
     const rounds = row[k] as number, matches = row[m] as number, zone = row[zoneAt] as number;
     const ability = row[ab] as string, player = row[pid] as string;
-    if (!rounds || !contexts.has(row[ctx] as number) || (f.player && player !== f.player)) continue;
+    if (!rounds || row[ctx] !== index || (f.player && player !== f.player)) continue;
     const agent = abilities[ability]!.agent;
     let of = samples.get(agent);
-    if (!of) samples.set(agent, (of = agentSample(team, contexts, agent, f.player)));
+    if (!of) samples.set(agent, (of = agentSample(team.utility.contexts[index], agent, f.player)));
     const key = `${ability}|${zone}`;
     const spot = out.get(key);
     if (spot) {
@@ -181,14 +172,14 @@ export function spots(team: Team, f: Filters, abilities: Record<string, Ability>
 export interface Cell { x: number; y: number; casts: number }
 
 /** Fine grid: casts per cell. The export has no patch or composition here, so those filters cannot apply. */
-export function gridCells(team: Team, f: Filters, ability: string, phases: Phase[], binCm: number): Cell[] {
+export function gridCells(team: Team, f: Filters, ability: string, binCm: number): Cell[] {
   const at = (name: string) => column(team.utility.bin_fields, name);
   const map = at("map"), side = at("side"), pid = at("player"), ab = at("ability"), x = at("x"), y = at("y");
-  const counted = (f.phase === "any" ? phases : [f.phase]).map((p) => at(`casts_${p}`));
+  const counted = at(f.phase === "any" ? "casts" : `casts_${f.phase}`);
   const out = new Map<string, Cell>();
   for (const row of team.utility.bins) {
     if (row[map] !== f.map || row[side] !== f.side || row[ab] !== ability || (f.player && row[pid] !== f.player)) continue;
-    const casts = counted.reduce((n, i) => n + (row[i] as number), 0);
+    const casts = row[counted] as number;
     if (!casts) continue;
     const key = `${row[x]}|${row[y]}`;
     const cell = out.get(key);

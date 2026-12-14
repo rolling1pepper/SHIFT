@@ -195,6 +195,8 @@ def build(rounds, zones):
             "usual": round(c.usual[site], 3), "others": round(c.others[site], 3), "k": c.counts[site],
             "n": c.counts.total(), "matches": c.matches, "early": promised, "later_k": hits, "later_n": n})
     for (team, m), attacked in sorted(groups.items()):
+        if matches(attacked) < MIN_MATCHES:
+            continue
         count = Counter(a.site for a in attacked)
         teams[team]["sites"].append({"map": m, "plants": {s: count[s] for s in sorted(zones[m].sites)}, "matches": matches(attacked)})
     total = sum(s[2] for s in scored)

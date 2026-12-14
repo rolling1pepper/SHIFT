@@ -55,18 +55,19 @@ def make_round(i, series="s1", casts=()):
             "players": {"p1": {"team": "T", "agent": "cypher"}, "q1": {"team": "O", "agent": "jett"}}}
 
 
-def utility(rounds, zones):
-    return team_utility(rounds, "T", zones, {f"g-s{i}": "12.0" for i in range(9)})
+def utility(rounds, zones, min_matches=1):
+    return team_utility(rounds, "T", zones, {f"g-s{i}": "12.0" for i in range(9)}, min_matches)
 
 
 def test_k_counts_rounds_not_casts(zones):
     out = utility([make_round(1, casts=[cast(t=1), cast(t=2), cast(t=30)]), make_round(2),
                    make_round(3, casts=[cast(team="O", pid="q1")])], zones)
-    assert [c["rounds"] for c in out["contexts"]] == [3]
-    assert out["contexts"][0]["players"] == [["p1", "cypher", 3]]
-    assert len(out["zones"]) == 1
+    assert [(c["patch"], c["comp"], c["rounds"]) for c in out["contexts"]] == [
+        ("", [], 3), ("", ["cypher"], 3), ("12.0", [], 3), ("12.0", ["cypher"], 3)]
+    assert out["contexts"][0]["players"] == [["p1", "cypher", 3, 1]]
+    assert len(out["zones"]) == 4  # one per context
     row = dict(zip(out["zone_fields"], out["zones"][0]))
-    assert (row["rounds"], row["rounds_setup"], row["rounds_mid"], row["casts"]) == (1, 1, 1, 3)
+    assert (row["context"], row["rounds"], row["rounds_setup"], row["rounds_mid"]) == (0, 1, 1, 1)
 
 
 def test_match_counts(zones):
@@ -76,10 +77,18 @@ def test_match_counts(zones):
     assert [row[f] for f in ("rounds", "matches", "matches_early", "matches_mid", "matches_post")] == [4, 2, 1, 1, 0]
 
 
-def test_bins_need_three_matches(zones):
-    two = [make_round(1, f"s{i}", [cast()]) for i in range(2)]
-    assert utility(two, zones)["bins"] == []
-    assert len(utility(two + [make_round(1, "s3", [cast()])], zones)["bins"]) == 1
+def test_nothing_from_fewer_than_three_matches_is_exported(zones):
+    def out(n, late=0):
+        rounds = [make_round(1, f"s{i}", [cast(), *([cast(t=30)] if i < late else [])]) for i in range(n)]
+        return team_utility(rounds, "T", zones, {f"g-s{i}": "12.0" for i in range(9)})
+
+    two, three = out(2), out(3, late=2)
+    assert two["zones"] == two["bins"] == []
+    assert [(c["patch"], c["comp"], c["matches"]) for c in two["contexts"]] == [("", [], 2)]  # the map itself is still listed
+    row = dict(zip(three["zone_fields"], three["zones"][0]))
+    assert (row["rounds"], row["rounds_early"], row["rounds_mid"], row["matches_mid"]) == (3, 3, 0, 0)  # "mid" had two matches
+    cell = dict(zip(three["bin_fields"], three["bins"][0]))
+    assert (cell["casts"], cell["casts_early"], cell["casts_mid"]) == (5, 3, 0)
 
 
 @pytest.mark.parametrize("bad", [

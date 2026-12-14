@@ -25,8 +25,8 @@ python -m pipeline all                                      # ~4 min: feeds -> r
 ```
 Tests (synthetic data only): `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
-The exported JSON holds aggregates only: rounds and casts counted per callout zone, and a 3 m heatmap grid published
-only where a player used the ability in at least 3 matches. `pipeline/export.py` writes only fields on an explicit allowlist and rejects match
+The exported JSON holds aggregates only. Every place, habit and 3 m heatmap cell needs at least 3 matches behind it, also inside a
+patch or composition filter; smaller counts never leave the pipeline. `pipeline/export.py` writes only fields on an explicit allowlist and rejects match
 ids and timestamps. `tools/check_no_data.py` scans the whole git history for data files and feed content.
 
 ## Run the web app
@@ -43,7 +43,7 @@ other teams.
 The utility map opens with every repeated placeable on one floor plan (our own icons, a ring for the
 share of rounds); a click opens one ability by zone, and a 3 m grid shows finer positions. Choose an opponent, map, side, time, player, patch or composition;
 numbers are always "k of n rounds" with the number of matches. The floor plans are our own:
-`pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. Spots seen in fewer than 3 matches are left out of the list of habits.
+`pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. Nothing seen in fewer than 3 matches is exported.
 
 The next screen is the predictability index: which defenders repeat their setups more or less often than others on the same
 ability and map, each player's usual setup with the chance to see it again, and how often such claims came true on later
@@ -54,6 +54,10 @@ the same cue. Over 1,428 cues we promised 68% and it happened in 68% of later ro
 
 The last screen is the Operator: how often the opponent has it, who holds it, where they stand at 10–40 s, where the weapon goes
 when the holder dies or survives, and what it changes in a round on average.
+
+## Build the public site
+`python tools/build_site.py` builds `web/dist` and then checks every file: only expected files and fields, no match ids or
+timestamps, nothing from fewer than 3 matches. A build that fails is deleted. The script publishes nothing.
 
 ## Reproduce the research
 See `analysis/README.md`. Short version:

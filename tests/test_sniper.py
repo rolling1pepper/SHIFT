@@ -69,7 +69,7 @@ def test_build_scores_claims_and_passes_the_allowlist(zones):
     assert 0.5 < buy["chance"] < 0.75
     holder, = teams["T"]["holders"]
     assert (holder["player"], holder["k"], holder["n"]) == ("t1", 90, 90) and holder["chance"] < 1
-    total = next(row for row in teams["T"]["spots"] if row[3] == 20 and row[4] == -1)
+    total = next(row for row in teams["T"]["spots"] if row[2] and row[3] == 20 and row[4] == -1)
     assert total == ["m", "def", "t1", 20, -1, 90, 10]
     check_aggregate(league, SCHEMAS["league"]["operator"])
     check_aggregate(teams["T"], SCHEMAS["team"]["operator"])

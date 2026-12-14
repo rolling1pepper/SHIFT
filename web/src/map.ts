@@ -60,7 +60,7 @@ export function drawMap(o: MapOptions): SVGElement {
     const name = twins.map((j) => o.info.zones[j]![0]).join(" / ");
     const value = o.values.get(i);
     const step = o.grid || o.markers ? 0 : shareStep(value?.share ?? 0);
-    const lines = [name, ...(value?.lines ?? ["not used from here"])];
+    const lines = [name, ...(value?.lines ?? ["not seen here in 3 or more matches"])];
     const tip = () => o.showTip(label, lines);
     const label = s("g", { class: `label on-${step}${value ? " used" : ""}` });
     areas.append(s("path", {

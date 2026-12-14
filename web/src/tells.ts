@@ -94,7 +94,7 @@ export function tellsScreen(o: TellsOptions) {
     h("h2", {}, "Where they usually plant"),
     total ? h("div", { class: "sites" }, ...plants.map(([site, k]) => h("div", {}, h("strong", {}, `${site} ${percent(k / total)}`),
       h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(k / total)}` })), h("small", {}, `${k} of ${plural(total, "plant")}`))))
-      : h("p", { class: "empty" }, "No plants on this map."),
+      : h("p", { class: "empty" }, "Not enough evidence: fewer than 3 matches on this map."),
     total > 0 && total < FEW_PLANTS && h("p", { class: "note warn" }, `Only ${plural(total, "plant")} in ${plural(split!.matches, "match")}: a weak basis.`));
 
   const listCard = shown.length > 0 && h("section", { class: "card" },

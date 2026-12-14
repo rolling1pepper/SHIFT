@@ -21,4 +21,4 @@ PHASES = ("setup", "early", "mid", "post")  # post = after the plant
 
 FLOOR_CM = 50  # cell size of the floor plan drawn from where players walked
 BIN_CM = 300  # heatmap cell size
-MIN_MATCHES_FOR_BINS = 3  # finer-than-zone output only when it mixes at least this many matches
+MIN_MATCHES = 3  # nothing is exported about a place unless it was seen in this many matches

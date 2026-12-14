@@ -138,6 +138,7 @@ small { display: block; color: var(--ink-2); font-size: 12px; font-weight: 400; 
 main.home { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .home > section > h2 { margin-bottom: 10px; }
 .feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 24px; align-items: center; border-color: var(--s3); }
+.feature.narrow { grid-template-columns: minmax(0, 1fr); }
 .feature-text { display: grid; gap: 14px; }
 .feature h2 { font-size: 24px; line-height: 1.25; }
 .kicker { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
@@ -159,6 +160,9 @@ main.home { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .read-number { color: var(--ink-2); }
 .read-number b { font-size: 24px; color: var(--ink); }
 .badge small { display: inline; }
+
+footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+footer a { color: var(--accent); }
 
 summary { cursor: pointer; color: var(--ink-2); }
 table { width: 100%; border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
