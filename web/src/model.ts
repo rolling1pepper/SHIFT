@@ -138,6 +138,39 @@ export function gridCells(team: Team, f: Filters, ability: string, phases: Phase
   return [...out.values()];
 }
 
+/** Where in its zone a habit usually sits: the busiest grid cell there, or null when the grid cannot tell. */
+export function usualSpot(cells: Cell[], zones: MapInfo["zones"], zone: number): Point | null {
+  const nearest = (c: Cell) => zones.reduce((best, [, x, y], i) =>
+    Math.hypot(x - c.x, y - c.y) < Math.hypot(zones[best]![1] - c.x, zones[best]![2] - c.y) ? i : best, 0);
+  const top = cells.filter((c) => nearest(c) === zone).sort((a, b) => b.casts - a.casts)[0];
+  return top ? [top.x, top.y] : null;
+}
+
+/** Push overlapping markers apart until every pair is `gap` away, keeping them inside the drawing. */
+export function spread(points: Point[], gap: number, width: number, height: number): Point[] {
+  const out = points.map(([x, y], i): Point => [x + i * 0.01, y + i * 0.013]); // break exact ties
+  for (let round = 0; round < 200; round++) {
+    let moved = false;
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i]!, b = out[j]!;
+        const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+        if (d >= gap - 0.5) continue;
+        const push = (gap - d) / 2 / d;
+        a[0] -= dx * push; a[1] -= dy * push;
+        b[0] += dx * push; b[1] += dy * push;
+        moved = true;
+      }
+    }
+    for (const p of out) {
+      p[0] = Math.min(Math.max(p[0], gap / 2), width - gap / 2);
+      p[1] = Math.min(Math.max(p[1], gap / 2), height - gap / 2);
+    }
+    if (!moved) break;
+  }
+  return out;
+}
+
 /**
  * Zone shapes: the area closer to this callout than to any other (the rule the pipeline uses to
  * assign positions), cut off at `radius` around the callout.

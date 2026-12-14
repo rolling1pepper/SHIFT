@@ -1,6 +1,6 @@
 // Synthetic data only: no licensed data in the repository.
 import { describe, expect, it } from "vitest";
-import { agentSample, gridCells, matchingContexts, shareStep, spots, zoneShapes } from "./model";
+import { agentSample, gridCells, matchingContexts, shareStep, spots, spread, usualSpot, zoneShapes } from "./model";
 import type { Ability, Context, Filters, Team } from "./model";
 
 const ability = (agent: string): Ability =>
@@ -51,6 +51,20 @@ it("zone shapes stop halfway between callouts", () => {
   const [left] = zoneShapes([[0, 0], [10, 0]], 8);
   expect(Math.max(...left!.map((p) => p[0]))).toBeCloseTo(5);
   expect(Math.min(...left!.map((p) => p[0]))).toBeCloseTo(-8);
+});
+
+it("a habit sits in the busiest cell of its own zone", () => {
+  const zones: [string, number, number][] = [["A", 0, 0], ["B", 1000, 0]];
+  const cells = [{ x: 100, y: 0, casts: 2 }, { x: 200, y: 0, casts: 5 }, { x: 900, y: 0, casts: 9 }];
+  expect(usualSpot(cells, zones, 0)).toEqual([200, 0]);
+  expect(usualSpot(cells.slice(0, 2), zones, 1)).toBeNull();
+});
+
+it("overlapping markers are pushed apart and stay inside", () => {
+  const out = spread([[5, 5], [5, 5], [6, 5], [300, 300]], 40, 400, 400);
+  out.forEach((a, i) => out.slice(i + 1).forEach((b) => expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeGreaterThan(39)));
+  expect(out.flat().every((v) => v >= 20 && v <= 380)).toBe(true);
+  expect(out[3]![0]).toBeCloseTo(300, 0);
 });
 
 it("colour steps", () => {

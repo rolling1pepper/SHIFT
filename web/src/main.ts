@@ -1,14 +1,15 @@
 import "./style.css";
 import { h } from "./dom";
+import { iconKey, iconLabel, iconSvg } from "./icons";
 import { drawMap } from "./map";
-import type { ZoneValue } from "./map";
-import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots } from "./model";
+import type { Marker, ZoneValue } from "./map";
+import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots, usualSpot } from "./model";
 import type { Filters, Index, MapInfo, Phase, Side, Spot, Team } from "./model";
 
-interface State extends Filters { team: string; ability: string; view: "zones" | "grid" }
+interface State extends Filters { team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
-const LIST_LENGTH = 8;
+const LIST_LENGTH = 10;
 const SIDES: [Side, string][] = [["def", "Defense"], ["att", "Attack"]];
 const PHASES: { id: Phase | "any"; label: string; text: string }[] = [
   { id: "setup", label: "Setup", text: "in the buy phase or the first 5 s" },
@@ -29,7 +30,7 @@ let lastRequest = 0;
 let selectedZone: number | null = null;
 let tableOpen = false;
 const state: State = {
-  team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "zones",
+  team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "all",
 };
 
 async function getJson<T>(path: string): Promise<T> {
@@ -66,8 +67,12 @@ function repair() {
   if (!here.some((c) => c.patch === state.patch)) state.patch = "";
   if (!here.some((c) => compKey(c.comp) === state.comp)) state.comp = "";
   if (!here.some((c) => c.players.some(([pid]) => pid === state.player))) state.player = "";
-  if (state.view !== "grid" || state.patch || state.comp) state.view = "zones"; // the grid has no patch or composition
+  if (!["all", "zones", "grid"].includes(state.view)) state.view = "all";
+  if (state.view === "grid" && gridOff()) state.view = "zones";
 }
+
+/** The fine grid is not split by patch or composition. */
+const gridOff = () => Boolean(state.patch || state.comp);
 
 function set(change: Partial<State>, zone: number | null = null) {
   Object.assign(state, change);
@@ -97,10 +102,10 @@ function select(label: string, value: string, options: [string, string][], onPic
   return dropdown(label, options.map(([id, text]) => h("option", { value: id, selected: id === value }, text)), onPick);
 }
 
-function segmented(label: string, value: string, options: [string, string][], onPick: (value: string) => void, off = false) {
+function segmented(label: string, value: string, options: [string, string][], onPick: (value: string) => void) {
   return h("div", { class: "field", role: "group", "aria-label": label }, h("span", {}, label),
     h("div", { class: "segmented" }, ...options.map(([id, text]) => h("button", {
-      type: "button", "data-key": `${label}:${id}`, "aria-pressed": String(id === value), disabled: off && id !== value,
+      type: "button", "data-key": `${label}:${id}`, "aria-pressed": String(id === value),
       onclick: () => onPick(id),
     }, text))));
 }
@@ -118,6 +123,7 @@ function filterBar() {
     select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map })),
     segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
     segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
+    h("span", { class: "break" }),
     select("Player", state.player, [["", "All players"],
       ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player })),
     select("Patch", state.patch, [["", "All patches"],
@@ -127,13 +133,22 @@ function filterBar() {
     (comp) => set({ comp })));
 }
 
+const habitKey = (s: Spot) => `${s.ability}:${s.zone}`;
+const openHabit = (s: Spot) => set({ ability: s.ability, view: state.view === "all" ? "zones" : state.view }, s.zone);
+/** Placeable spots seen in enough matches. The list and the overview map show the same ones. */
+const habits = (found: Spot[]) =>
+  found.filter((s) => isPlaceable(s.ability) && s.matches >= MIN_MATCHES).slice(0, LIST_LENGTH);
+
 function habit(s: Spot) {
   const ability = index.abilities[s.ability]!;
+  const light = (on: boolean) => () =>
+    app.querySelector(`[data-marker="${habitKey(s)}"]`)?.classList.toggle("lit", on);
   return h("li", {}, h("button", {
-    type: "button", "data-key": `habit:${s.ability}:${s.zone}`,
-    "aria-pressed": String(s.ability === state.ability && s.zone === selectedZone),
-    onclick: () => set({ ability: s.ability }, s.zone),
+    type: "button", "data-key": `habit:${habitKey(s)}`,
+    "aria-pressed": String(state.view !== "all" && s.ability === state.ability && s.zone === selectedZone),
+    onclick: () => openHabit(s), onpointerenter: light(true), onpointerleave: light(false), onfocus: light(true), onblur: light(false),
   },
+  iconSvg(iconKey(ability.function)),
   h("span", {}, h("strong", {}, `${ability.label}, ${zoneName(s.zone)}`), h("small", {}, `${title(ability.agent)}: ${names(s)}`)),
   h("span", { class: "number" }, h("strong", {}, percent(share(s))),
     h("small", {}, `${s.rounds} of ${s.of.rounds} rounds, ${plural(s.matches, "match")}`)),
@@ -148,7 +163,7 @@ function habitList(found: Spot[]) {
     h("h2", {}, "Most repeated placeables"),
     h("p", { class: "muted" }, `What they did ${phaseText()}. Past rounds, not a forecast.`),
     solid.length
-      ? h("ol", { class: "habits" }, ...solid.slice(0, LIST_LENGTH).map(habit))
+      ? h("ol", { class: "habits" }, ...habits(found).map(habit))
       : h("p", { class: "empty" }, `Not enough evidence: no spot was used in ${MIN_MATCHES} or more matches with these filters.`),
     hidden > 0 && h("p", { class: "muted" }, `Left out: ${plural(hidden, "spot")} seen in fewer than ${MIN_MATCHES} matches.`));
 }
@@ -166,7 +181,7 @@ function abilityPicker(found: Spot[]) {
   return dropdown("Ability", agents.map(([agent, n]) => h("optgroup", { label: `${title(agent)} (${plural(n, "round")})` },
     ...offered.filter(([, a]) => a.agent === agent).map(([id, a]) =>
       h("option", { value: id, selected: id === state.ability }, a.function ? `${a.label} (${a.function})` : a.label)))),
-  (ability) => set({ ability }));
+  (ability) => set({ ability, view: state.view === "all" ? "zones" : state.view }));
 }
 
 function legend() {
@@ -186,6 +201,56 @@ function spotTable(own: Spot[]) {
         h("td", {}, String(s.matches)), h("td", {}, names(s)))))));
 }
 
+function viewSwitch() {
+  return h("div", { class: "field", role: "group", "aria-label": "Show" }, h("span", {}, "Show"),
+    h("div", { class: "segmented" }, ...([["all", "All placeables"], ["zones", "One ability"], ["grid", "Fine grid"]] as const)
+      .map(([id, text]) => h("button", {
+        type: "button", "data-key": `Show:${id}`, "aria-pressed": String(id === state.view),
+        disabled: id === "grid" && gridOff(), onclick: () => set({ view: id }),
+      }, text))));
+}
+
+function mapCaption() {
+  const { floor_matches } = maps[state.map]!;
+  return `Floor plan traced from where players stood in ${plural(floor_matches, "match")}; dashed = where the spike gets planted. ` +
+    "Zones are approximate; positions are where the player stood." +
+    (floor_matches < 10 ? " Few matches on this map, so the plan is rough." : "") +
+    (gridOff() ? " The fine grid is off while a patch or composition is chosen." : "");
+}
+
+/** The whole setup on one map: the same habits as in the list, as icons. */
+function overviewCard(found: Spot[]) {
+  const info = maps[state.map]!;
+  const shown = habits(found);
+  const rounds = [...matchingContexts(team, state)].reduce((n, i) => n + team.utility.contexts[i]!.rounds, 0);
+  const markers = shown.map((s): Marker => {
+    const ability = index.abilities[s.ability]!;
+    const cells = gridOff() ? [] : gridCells(team, state, s.ability, index.phases, index.bin_cm);
+    const [, x, y] = info.zones[s.zone]!;
+    return {
+      key: habitKey(s), icon: iconKey(ability.function), share: share(s), onPick: () => openHabit(s),
+      at: usualSpot(cells, info.zones, s.zone) ?? info.labels[s.zone] ?? [x, y],
+      lines: [`${ability.label}, ${zoneName(s.zone)}`, `${s.rounds} of ${s.of.rounds} rounds (${percent(share(s))})`,
+        `${title(ability.agent)}: ${names(s)}, ${plural(s.matches, "match")}`,
+        ...(ability.position_note !== null ? [ability.position_note] : [])],
+    };
+  });
+  const heading = `${title(state.map)}: what ${state.player ? playerName(state.player) : team.name} ` +
+    `${state.side === "def" ? "places on defense" : "places on attack"}`;
+  const icons = [...new Set(markers.map((m) => m.icon))];
+  return h("section", { class: "card" },
+    h("div", { class: "card-head" },
+      h("div", {}, h("h2", {}, heading),
+        h("p", { class: "muted" }, `Used ${phaseText()}. ${plural(rounds, "round")} with these filters.`)),
+      h("div", { class: "map-controls" }, viewSwitch())),
+    !shown.length && h("p", { class: "note warn" },
+      `Not enough evidence: no placeable was used from the same zone in ${MIN_MATCHES} or more matches. Choose “One ability” to see single uses.`),
+    drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, compact: innerWidth <= 560, selected: null, onSelect: () => {}, showTip, hideTip }),
+    shown.length > 0 && h("div", { class: "legend" }, ...icons.map((icon) => h("span", {}, iconSvg(icon, 16), iconLabel(icon))),
+      h("span", {}, "Ring and number = share of rounds with that agent. Click an icon for details.")),
+    h("p", { class: "muted" }, mapCaption()));
+}
+
 function mapCard(found: Spot[]) {
   const picker = abilityPicker(found); // may change state.ability
   const ability = index.abilities[state.ability];
@@ -197,30 +262,24 @@ function mapCard(found: Spot[]) {
     lines: [`${s.rounds} of ${s.of.rounds} rounds (${percent(share(s))})`, `${plural(s.matches, "match")}: ${names(s)}`],
   }]));
   const grid = state.view === "grid" ? gridCells(team, state, state.ability, index.phases, index.bin_cm) : null;
-  const gridOff = Boolean(state.patch || state.comp);
   const heading = `${ability.label}: where ${state.player ? playerName(state.player) : team.name} used it`;
   return h("section", { class: "card" },
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}. ` +
           `${plural(sample.rounds, "round")} in ${plural(sample.matches, "match")} with this agent.`)),
-      h("div", { class: "map-controls" }, picker,
-        segmented("Show", state.view, [["zones", "Zones"], ["grid", "Fine grid"]],
-          (view) => set({ view: view as State["view"] }), gridOff))),
+      h("div", { class: "map-controls" }, picker, viewSwitch())),
     sample.matches < MIN_MATCHES && h("p", { class: "note warn" },
       `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Read it as a record, not a habit.`),
     ability.position_note !== null && h("p", { class: "note" }, ability.position_note),
     drawMap({
-      info: maps[state.map]!, label: heading, values, grid, binCm: index.bin_cm, selected: selectedZone,
+      info: maps[state.map]!, label: heading, values, grid, markers: null, binCm: index.bin_cm, compact: innerWidth <= 560, selected: selectedZone,
       onSelect: (zone) => set({}, zone === selectedZone ? null : zone), showTip, hideTip,
     }),
     grid ? h("p", { class: "muted" }, grid.length
       ? `Dot size = uses in a ${index.bin_cm / 100} m square, all patches and compositions.`
       : `Nothing to show: the fine grid needs an ability used in ${MIN_MATCHES} or more matches. Try Zones.`) : legend(),
-    h("p", { class: "muted" }, `Floor plan traced from where players stood in ${plural(maps[state.map]!.floor_matches, "match")}; dashed = where the spike gets planted. ` +
-      "Zones are approximate; positions are where the player stood." +
-      (maps[state.map]!.floor_matches < 10 ? " Few matches on this map, so the plan is rough." : "") +
-      (gridOff ? " The fine grid is off while a patch or composition is chosen." : "")),
+    h("p", { class: "muted" }, mapCaption()),
     own.length > 0 && spotTable(own));
 }
 
@@ -244,7 +303,7 @@ function render() {
     filterBar(),
     h("p", { class: "coverage" }, `${team.name}: ${plural(c.matches, "match")}, ${plural(c.maps, "map")}, ` +
       `${plural(c.rounds, "round")}, ${c.first} to ${c.last}.`),
-    h("main", {}, mapCard(found), habitList(found)));
+    h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)));
   hideTip();
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   history.replaceState(null, "", `#${new URLSearchParams(Object.entries(state).filter(([, v]) => v))}`);
