@@ -26,7 +26,8 @@ python -m pipeline all                                      # ~4 min: feeds -> r
 Tests (synthetic data only): `pip install -r requirements-dev.txt`, then `python -m pytest`.
 
 The exported JSON holds aggregates only: rounds and casts counted per callout zone, and a 3 m heatmap grid published
-only where a player used the ability in at least 3 matches. `pipeline/export.py` rejects match ids and timestamps.
+only where a player used the ability in at least 3 matches. `pipeline/export.py` writes only fields on an explicit allowlist and rejects match
+ids and timestamps. `tools/check_no_data.py` scans the whole git history for data files and feed content.
 
 ## Reproduce the research
 See `analysis/README.md`. Short version:

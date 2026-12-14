@@ -4,32 +4,44 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from .abilities import ABILITIES, CATEGORIES
+from .abilities import ABILITIES, FUNCTIONS, PLACEMENTS
 from .config import BIN_CM, PHASES
 from .utility import coverage, team_utility, unknown_abilities
 
-FORBIDDEN_KEYS = {"series", "series_id", "game", "game_id", "round", "t", "t0", "t_freeze", "tracks", "snaps",
-                  "kills", "events", "eid", "occurredat"}
 GAME_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-")
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
 
+# Allowlist: every key that may appear in a published file. `IDS` marks objects keyed by an id or a name.
+IDS = object()
+_COVERAGE = {"matches": None, "maps": None, "rounds": None, "first": None, "last": None}
+_TEAM = {"id": None, "name": None, "coverage": _COVERAGE}
+SCHEMAS = {
+    "maps": {IDS: {"zones": None, "sites": {IDS: None}}},
+    "index": {"teams": _TEAM, "abilities": {IDS: {"agent": None, "label": None, "placement": None, "function": None}},
+              "placements": None, "functions": None, "phases": None, "bin_cm": None, "coverage": _COVERAGE},
+    "team": {**_TEAM, "players": {IDS: None}, "utility": {
+        "contexts": {"map": None, "side": None, "patch": None, "comp": None, "rounds": None, "players": None},
+        "zone_fields": None, "zones": None, "bin_fields": None, "bins": None}},
+}
 
-def check_aggregate(obj, path="$"):
-    """Raise if the object looks like event-level data: match or round ids, timestamps, raw event lists."""
+
+def check_aggregate(obj, schema, path="$"):
+    """Raise unless `obj` has only allowed keys and no match id or timestamp. New fields must be allowed on purpose."""
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if str(k).lower() in FORBIDDEN_KEYS or GAME_ID.match(str(k)):
-                raise ValueError(f"event-level key {path}.{k}")
-            check_aggregate(v, f"{path}.{k}")
+            if schema is None or (k not in schema and IDS not in schema):
+                raise ValueError(f"key not allowed: {path}.{k}")
+            check_aggregate(k, None, f"{path}.{k}")
+            check_aggregate(v, schema[k] if k in schema else schema[IDS], f"{path}.{k}")
     elif isinstance(obj, (list, tuple)):
         for i, v in enumerate(obj):
-            check_aggregate(v, f"{path}[{i}]")
+            check_aggregate(v, schema, f"{path}[{i}]")
     elif isinstance(obj, str) and (GAME_ID.match(obj) or TIMESTAMP.match(obj)):
-        raise ValueError(f"event-level value at {path}")
+        raise ValueError(f"match id or timestamp at {path}")
 
 
-def _write(path, obj):
-    check_aggregate(obj)
+def _write(path, obj, schema):
+    check_aggregate(obj, SCHEMAS[schema])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
@@ -41,7 +53,7 @@ def export(dataset, zones, out_dir, log=print):
         raise ValueError(f"abilities missing from pipeline/abilities.py: {sorted(unknown)}")
     _write(out_dir / "maps.json", {m: {
         "zones": [[name, round(x), round(y)] for name, (x, y) in zip(z.names, z.points)],
-        "sites": {s: [round(v) for v in c] for s, c in z.sites.items()}} for m, z in zones.items()})
+        "sites": {s: [round(v) for v in c] for s, c in z.sites.items()}} for m, z in zones.items()}, "maps")
     by_team = defaultdict(list)
     for r in dataset.rounds:
         by_team[r["att"]].append(r)
@@ -52,8 +64,9 @@ def export(dataset, zones, out_dir, log=print):
         utility = team_utility(rounds, team, zones, dataset.patches)
         pids = {p[0] for c in utility["contexts"] for p in c["players"]}
         _write(out_dir / "teams" / f"{team}.json",
-               {**entry, "players": {p: dataset.players.get(p, p) for p in sorted(pids)}, "utility": utility})
+               {**entry, "players": {p: dataset.players.get(p, p) for p in sorted(pids)}, "utility": utility}, "team")
         index.append(entry)
-    _write(out_dir / "index.json", {"teams": index, "abilities": ABILITIES, "categories": CATEGORIES,
-                                    "phases": PHASES, "bin_cm": BIN_CM, "coverage": coverage(dataset.rounds)})
+    _write(out_dir / "index.json", {"teams": index, "abilities": ABILITIES, "placements": PLACEMENTS,
+                                    "functions": FUNCTIONS, "phases": PHASES, "bin_cm": BIN_CM,
+                                    "coverage": coverage(dataset.rounds)}, "index")
     log(f"  {len(index)} teams -> {out_dir}")

@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from pipeline.abilities import ABILITIES, CATEGORIES, SETUP_ABILITIES
-from pipeline.export import check_aggregate
+from pipeline.abilities import ABILITIES, FUNCTIONS, PLACEMENTS, is_placeable
+from pipeline.export import SCHEMAS, check_aggregate
 from pipeline.extract import parse_rounds
 from pipeline.utility import phase, team_utility
 from pipeline.zones import MapZones
@@ -73,16 +73,31 @@ def test_bins_need_three_matches(zones):
     assert len(utility(two + [make_round(1, "s3", [cast()])], zones)["bins"]) == 1
 
 
-@pytest.mark.parametrize("bad", [{"series_id": "1"}, [{"tracks": []}], {"x": "2026-01-01T10:00:00Z"},
-                                 {"x": ["00000000-0000-4000-8000-000000000000"]}])
-def test_event_level_output_is_rejected(bad):
-    with pytest.raises(ValueError, match="event-level"):
-        check_aggregate(bad)
+@pytest.mark.parametrize("bad", [
+    {"series_id": "1"},
+    {"utility": {"casts": []}},
+    {"utility": {"contexts": [{"map": "lotus", "round": 3}]}},
+    {"utility": {"zones": [[0, "2026-01-01T10:00:00Z"]]}},
+    {"players": {"00000000-0000-4000-8000-000000000000": "x"}},
+])
+def test_only_allowed_aggregates_are_published(bad):
+    with pytest.raises(ValueError):
+        check_aggregate(bad, SCHEMAS["team"])
+
+
+def test_real_output_passes_the_allowlist(zones):
+    out = utility([make_round(1, f"s{i}", [cast()]) for i in range(3)], zones)
+    check_aggregate({"id": "T", "name": "Team", "players": {"p1": "One"}, "utility": out}, SCHEMAS["team"])
 
 
 def test_ability_table():
-    assert SETUP_ABILITIES <= set(ABILITIES)
-    assert {a["category"] for a in ABILITIES.values()} <= set(CATEGORIES)
+    assert {a["placement"] for a in ABILITIES.values()} == set(PLACEMENTS)
+    assert {a["function"] for a in ABILITIES.values()} == {*FUNCTIONS, None}
+    for ability, function in (("spycam", "recon"), ("cyber-cage", "smoke"), ("poison-cloud", "smoke")):
+        assert is_placeable(ability) and ABILITIES[ability]["function"] == function
+    traps = {a for a, v in ABILITIES.items() if v["function"] == "trap"}
+    assert traps >= {"trapwire", "alarmbot", "trademark", "sonic-sensor", "shear"}
+    assert all(is_placeable(a) for a in traps)
 
 
 def feed(game_id):
