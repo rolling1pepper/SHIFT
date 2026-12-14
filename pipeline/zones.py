@@ -44,12 +44,17 @@ class MapZones:
         return min(self.sites, key=lambda s: np.hypot(*(self.sites[s] - (x, y))))
 
 
-def build_zones(rounds, maps_json):
+def plants_by_map(rounds):
     plants = {}
     for r in rounds:
         p = r["plant"]
         if p and p["x"] is not None:
             plants.setdefault(r["map"], []).append((p["x"], p["y"]))
+    return plants
+
+
+def build_zones(rounds, maps_json):
+    plants = plants_by_map(rounds)
     callouts = {m["displayName"].lower(): m["callouts"] for m in maps_json["data"]
                 if m.get("callouts") and m.get("xMultiplier")}
     missing = set(plants) - set(callouts)

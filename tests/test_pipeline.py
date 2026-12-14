@@ -1,11 +1,13 @@
 """Pipeline tests on synthetic data (no licensed data in the repository)."""
 import json
 
+import numpy as np
 import pytest
 
 from pipeline.abilities import ABILITIES, FUNCTIONS, PLACEMENTS, is_placeable
 from pipeline.export import SCHEMAS, check_aggregate
-from pipeline.extract import parse_rounds
+from pipeline.extract import floor_cells, parse_rounds
+from pipeline.floor import area, floor_grid, floor_plan, rings
 from pipeline.utility import phase, team_utility
 from pipeline.zones import MapZones
 
@@ -147,6 +149,44 @@ def test_parse_round():
     assert r["players"]["q1"]["weapon"] is None
     assert "p2" not in r["players"]  # inactive substitute
     assert (r["kills"][0]["w"], r["kills"][0]["t"]) == ("operator", 25)
+
+
+def test_floor_cells_are_moved_out_of_the_rounds():
+    state = json.loads(feed("g1")[0])
+    for team in state["events"][0]["seriesState"]["games"][0]["teams"]:
+        for player in team["players"]:
+            player["position"] = {"x": 120, "y": -10}
+    state["events"][0]["type"] = "anything"
+    lines = feed("g1")
+    rounds = parse_rounds([lines[0], json.dumps(state), *lines[1:]], "s1", {"g1"})
+    assert floor_cells(rounds) == {"testmap": [(2, -1)]}
+    assert "floor" not in rounds[0]
+
+
+def test_rings_trace_the_outline_and_the_hole():
+    field = np.zeros((12, 12))
+    field[2:10, 2:10] = 1
+    field[5:7, 5:7] = 0
+    outer, hole = sorted(rings(field), key=lambda r: -abs(area(r)))
+    assert area(outer) * area(hole) < 0
+    assert (abs(area(outer)), abs(area(hole))) == (63.5, 3.5)  # 64 and 4 with cut corners
+
+
+def test_floor_needs_three_matches_and_drops_stray_islands():
+    cells = {(i, j): 5 for i in range(20) for j in range(20)}
+    cells |= {(i, j): 2 for i in range(30, 50) for j in range(20)}  # seen in too few matches
+    cells |= {(i, j): 5 for i in range(400, 420) for j in range(20)}  # nowhere near a callout
+    grid = floor_grid(cells, 20, np.array([[500.0, 500.0]]))
+    assert grid.mask.sum() == 400
+
+
+def test_floor_plan(zones):
+    cells = {(i, j): 5 for i in range(-10, 190) for j in range(-10, 10)}
+    plants = [(x, y) for x in (0, 300, 9000) for y in (-200, 0, 200)] + [(9200, 100)]
+    plan = floor_plan(zones["testmap"], cells, 20, plants)
+    assert len(plan["floor"]) == 1 and set(plan["site_areas"]) == {"A", "B"}
+    assert all(-500 <= x <= 9500 and -500 <= y <= 500 for x, y in plan["labels"])
+    check_aggregate({"testmap": {"zones": [], "sites": {}, **plan}}, SCHEMAS["maps"])
 
 
 def test_restarted_round_counts_once():

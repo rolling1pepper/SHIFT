@@ -217,7 +217,9 @@ function mapCard(found: Spot[]) {
     grid ? h("p", { class: "muted" }, grid.length
       ? `Dot size = uses in a ${index.bin_cm / 100} m square, all patches and compositions.`
       : `Nothing to show: the fine grid needs an ability used in ${MIN_MATCHES} or more matches. Try Zones.`) : legend(),
-    h("p", { class: "muted" }, "Our own schematic from callout points. Zones are approximate; positions are where the player stood." +
+    h("p", { class: "muted" }, `Floor plan traced from where players stood in ${plural(maps[state.map]!.floor_matches, "match")}; dashed = where the spike gets planted. ` +
+      "Zones are approximate; positions are where the player stood." +
+      (maps[state.map]!.floor_matches < 10 ? " Few matches on this map, so the plan is rough." : "") +
       (gridOff ? " The fine grid is off while a patch or composition is chosen." : "")),
     own.length > 0 && spotTable(own));
 }

@@ -6,7 +6,9 @@ from pathlib import Path
 
 from .abilities import ABILITIES, FUNCTIONS, PLACEMENTS
 from .config import BIN_CM, PHASES
+from .floor import floor_plan
 from .utility import coverage, team_utility, unknown_abilities
+from .zones import plants_by_map
 
 GAME_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-")
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
@@ -16,7 +18,8 @@ IDS = object()
 _COVERAGE = {"matches": None, "maps": None, "rounds": None, "first": None, "last": None}
 _TEAM = {"id": None, "name": None, "coverage": _COVERAGE}
 SCHEMAS = {
-    "maps": {IDS: {"zones": None, "sites": {IDS: None}}},
+    "maps": {IDS: {"zones": None, "sites": {IDS: None}, "floor": None, "labels": None,
+                   "site_areas": {IDS: None}, "floor_matches": None}},
     "index": {"teams": _TEAM, "abilities": {IDS: {"agent": None, "label": None, "placement": None, "function": None,
                                                   "throw_origin": None, "position_note": None}},
               "placements": None, "functions": None, "phases": None, "bin_cm": None, "coverage": _COVERAGE},
@@ -53,9 +56,11 @@ def export(dataset, zones, out_dir, log=print):
     unknown = unknown_abilities(dataset.rounds)
     if unknown:
         raise ValueError(f"abilities missing from pipeline/abilities.py: {sorted(unknown)}")
+    plants = plants_by_map(dataset.rounds)
     _write(out_dir / "maps.json", {m: {
         "zones": [[name, round(x), round(y)] for name, (x, y) in zip(z.names, z.points)],
-        "sites": {s: [round(v) for v in c] for s, c in z.sites.items()}} for m, z in zones.items()}, "maps")
+        "sites": {s: [round(v) for v in c] for s, c in z.sites.items()},
+        **floor_plan(z, dataset.floor[m], dataset.map_matches[m], plants[m])} for m, z in zones.items()}, "maps")
     by_team = defaultdict(list)
     for r in dataset.rounds:
         by_team[r["att"]].append(r)

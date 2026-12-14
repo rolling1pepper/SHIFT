@@ -20,7 +20,15 @@ export interface Index {
   bin_cm: number;
   coverage: Coverage;
 }
-export interface MapInfo { zones: [string, number, number][]; sites: Record<string, [number, number]> }
+export type Point = [number, number];
+export interface MapInfo {
+  zones: [string, number, number][];
+  sites: Record<string, Point>;
+  floor: Point[][]; // outlines of the floor and of the holes in it
+  labels: (Point | null)[]; // where to write each zone's name
+  site_areas: Record<string, Point[]>;
+  floor_matches: number;
+}
 export interface Context {
   map: string; side: Side; patch: string; comp: string[]; rounds: number; matches: number;
   players: [string, string, number][];
@@ -130,10 +138,8 @@ export function gridCells(team: Team, f: Filters, ability: string, phases: Phase
   return [...out.values()];
 }
 
-export type Point = [number, number];
-
 /**
- * Zone shapes for the schematic: the area closer to this callout than to any other (the rule the pipeline uses to
+ * Zone shapes: the area closer to this callout than to any other (the rule the pipeline uses to
  * assign positions), cut off at `radius` around the callout.
  */
 export function zoneShapes(points: Point[], radius: number): Point[][] {
@@ -161,26 +167,6 @@ export function zoneShapes(points: Point[], radius: number): Point[][] {
     });
     return shape;
   });
-}
-
-export function centroid(shape: Point[]): Point {
-  let area = 0, cx = 0, cy = 0;
-  const [ox, oy] = shape[0]!; // measured from a corner to keep the numbers small
-  shape.forEach(([x0, y0], i) => {
-    const [x1, y1] = shape[(i + 1) % shape.length]!;
-    const cross = (x0 - ox) * (y1 - oy) - (x1 - ox) * (y0 - oy);
-    area += cross;
-    cx += (x0 + x1 - 2 * ox) * cross;
-    cy += (y0 + y1 - 2 * oy) * cross;
-  });
-  return [ox + cx / (3 * area), oy + cy / (3 * area)];
-}
-
-/** Typical distance between neighbouring callouts, so that shapes touch but do not sprawl. */
-export function schematicRadius(points: Point[]): number {
-  const nearest = points.map(([x, y], i) =>
-    Math.min(...points.filter((_, j) => j !== i).map(([a, b]) => Math.hypot(a - x, b - y)))).sort((a, b) => a - b);
-  return nearest[Math.floor(nearest.length / 2)]! * 1.15;
 }
 
 /** Colour step 0-5. The scale is fixed, so colours mean the same for every team and filter. */

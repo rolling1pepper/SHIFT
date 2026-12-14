@@ -1,6 +1,6 @@
 // Synthetic data only: no licensed data in the repository.
 import { describe, expect, it } from "vitest";
-import { agentSample, centroid, gridCells, matchingContexts, shareStep, spots, zoneShapes } from "./model";
+import { agentSample, gridCells, matchingContexts, shareStep, spots, zoneShapes } from "./model";
 import type { Ability, Context, Filters, Team } from "./model";
 
 const ability = (agent: string): Ability =>
@@ -51,11 +51,6 @@ it("zone shapes stop halfway between callouts", () => {
   const [left] = zoneShapes([[0, 0], [10, 0]], 8);
   expect(Math.max(...left!.map((p) => p[0]))).toBeCloseTo(5);
   expect(Math.min(...left!.map((p) => p[0]))).toBeCloseTo(-8);
-});
-
-it("centroid ignores how many corners lie on one edge", () => {
-  const [x, y] = centroid([[0, 0], [1, 0], [2, 0], [4, 0], [4, 2], [0, 2]]);
-  expect([x, y]).toEqual([expect.closeTo(2), expect.closeTo(1)]);
 });
 
 it("colour steps", () => {

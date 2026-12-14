@@ -12,7 +12,7 @@ from pathlib import Path
 
 import zstandard
 
-from .config import PRIMARY, SNAP_TIMES, SNIPERS
+from .config import FLOOR_CM, PRIMARY, SNAP_TIMES, SNIPERS
 
 BUY_PHASE_SECONDS = 30
 
@@ -58,7 +58,7 @@ def _new_round(series_id, game, event, t_abs):
     return {"series": series_id, "game": game["id"], "map": game["map"]["name"], "round": event["actor"]["id"],
             "att": side.get("attacker"), "def": side.get("defender"), "t_freeze": t_abs, "t0": None, "winner": None,
             "plant": None, "loadout": {}, "players": {}, "casts": [], "kills": [], "snipers": {}, "tracks": {},
-            "snaps": {}, "sniper_moves": []}
+            "snaps": {}, "sniper_moves": [], "floor": set()}
 
 
 def _end_buy_phase(cur, game, t_abs):
@@ -79,13 +79,15 @@ def _end_buy_phase(cur, game, t_abs):
 
 
 def _track_positions(cur, game, t):
-    """Every event carries positions of almost all players: use the feed as a position stream."""
+    """Every event carries positions of almost all players: use the feed as a position stream.
+    In the buy phase (t is None) only the floor plan is updated."""
     pos = {}
     for _, player in _players(game):
         q = player.get("position")
         if q and q.get("x") is not None:
             pos[player["id"]] = (round(q["x"]), round(q["y"]))
-    if len(pos) < 8 or not 0 <= t <= 110:
+    cur["floor"].update((x // FLOOR_CM, y // FLOOR_CM) for x, y in pos.values())
+    if t is None or len(pos) < 8 or not 0 <= t <= 110:
         return
     for pid, track in cur["tracks"].items():
         if pid in pos:
@@ -138,7 +140,7 @@ def parse_rounds(lines, series_id, valid):
                 _end_buy_phase(cur, game, t_abs)
                 continue
             t = None if cur["t0"] is None else round(t_abs - cur["t0"], 2)
-            if t is not None and game.get("teams"):
+            if game.get("teams"):
                 _track_positions(cur, game, t)
             _record(cur, event, t, t_abs)
     # A round without sides or without a buy-phase end cannot be analysed.
@@ -147,15 +149,24 @@ def parse_rounds(lines, series_id, valid):
     return list({(r["game"], r["round"]): r for r in usable}.values())
 
 
+def floor_cells(rounds):
+    """Cells where anybody stood, per map. Moves them out of the rounds: they are only used as a sum over matches."""
+    cells = {}
+    for r in rounds:
+        cells.setdefault(r["map"], set()).update(r.pop("floor"))
+    return {m: sorted(c) for m, c in cells.items()}
+
+
 def _work(job):
     data_dir, out_dir, row, valid = job
     with zstandard.open(os.path.join(data_dir, row["file"]), "rt", encoding="utf-8") as f:
         rounds = parse_rounds(f, row["series_id"], valid)
     if rounds:
+        floor = floor_cells(rounds)
         path = Path(out_dir) / f"{row['series_id']}.json"
         tmp = path.with_suffix(".tmp")  # an interrupted run must not leave a half-written file
         tmp.write_text(json.dumps({"series": row["series_id"], "event": row["event"], "date": row["scheduled_start"],
-                                   "rounds": rounds}), encoding="utf-8")
+                                   "floor": floor, "rounds": rounds}), encoding="utf-8")
         tmp.replace(path)
     return len(rounds)
 

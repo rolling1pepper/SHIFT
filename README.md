@@ -37,8 +37,8 @@ npm install
 npm run dev      # or: npm run build, npm test
 ```
 The first screen is the utility map: choose an opponent, map, side, time, player, patch or composition and see from which
-callout zones they used an ability, always as "k of n rounds" with the number of matches. The map is our own schematic
-drawn from callout points. Spots seen in fewer than 3 matches are left out of the list of habits.
+callout zones they used an ability, always as "k of n rounds" with the number of matches. The floor plans are our own:
+`pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. Spots seen in fewer than 3 matches are left out of the list of habits.
 
 ## Reproduce the research
 See `analysis/README.md`. Short version:
