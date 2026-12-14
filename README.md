@@ -18,6 +18,16 @@ Built in PyCharm. Status: research done (`docs/FINDINGS.md`), product in develop
 2. Python 3.11+: `pip install -r requirements.txt`
 3. Optional: set `STL_DATA_DIR` if the data lives elsewhere (see `.env.example`).
 
+## Run the pipeline
+```
+python analysis/fetch_callouts.py --out derived/maps.json   # map callouts, once
+python -m pipeline all                                      # ~4 min: feeds -> rounds -> aggregate JSON in derived/web
+```
+Tests (synthetic data only): `pip install -r requirements-dev.txt`, then `python -m pytest`.
+
+The exported JSON holds aggregates only: rounds and casts counted per callout zone, and a 3 m heatmap grid published
+only where a player used the ability in at least 3 matches. `pipeline/export.py` rejects match ids and timestamps.
+
 ## Reproduce the research
 See `analysis/README.md`. Short version:
 ```

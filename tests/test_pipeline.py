@@ -1,0 +1,134 @@
+"""Pipeline tests on synthetic data (no licensed data in the repository)."""
+import json
+
+import pytest
+
+from pipeline.abilities import ABILITIES, CATEGORIES, SETUP_ABILITIES
+from pipeline.export import check_aggregate
+from pipeline.extract import parse_rounds
+from pipeline.utility import phase, team_utility
+from pipeline.zones import MapZones
+
+
+def callout(region, name, x, y):
+    return {"superRegionName": region, "regionName": name, "location": {"x": x, "y": y}}
+
+
+@pytest.fixture
+def zones():
+    callouts = [callout("A", "Site", 2000, 0), callout("A", "Main", 1000, 0), callout("B", "Site", 10000, 0),
+                callout("Mid", "Top", 5000, 0)]
+    plants = [(0, 10), (0, -10), (10, 0), (9000, 10), (9000, -10), (8990, 0)]
+    return {"testmap": MapZones("testmap", callouts, plants)}
+
+
+def test_site_callouts_move_to_plants(zones):
+    z = zones["testmap"]
+    assert z.zone(100, 0) == "A Site"  # the nearest raw callout would be "A Main"
+    assert z.zone(900, 0) == "A Main"
+    assert (z.site(1000, 0), z.site(8000, 0)) == ("A", "B")
+
+
+def test_three_site_map_needs_three_site_callouts():
+    with pytest.raises(ValueError, match="expected 3"):
+        MapZones("haven", [callout("A", "Site", 0, 0), callout("B", "Site", 9, 0)], [(0, 0)] * 5)
+
+
+def cast(**kw):
+    return {"t": 10, "buy": False, "pid": "p1", "team": "T", "ab": "trapwire", "x": 0, "y": 0, **kw}
+
+
+def test_phase_boundaries():
+    plant = {"t": 40}
+    assert phase(cast(t=-3, buy=True), None) == "setup"
+    assert phase(cast(t=5), None) == "setup"
+    assert phase(cast(t=20), None) == "early"
+    assert phase(cast(t=39), plant) == "mid"
+    assert phase(cast(t=40), plant) == "post"
+
+
+def make_round(i, series="s1", casts=()):
+    return {"series": series, "game": f"g-{series}", "map": "testmap", "round": f"round-{i}", "att": "O", "def": "T",
+            "date": "2026-01-01", "plant": None, "casts": list(casts),
+            "players": {"p1": {"team": "T", "agent": "cypher"}, "q1": {"team": "O", "agent": "jett"}}}
+
+
+def utility(rounds, zones):
+    return team_utility(rounds, "T", zones, {f"g-s{i}": "12.0" for i in range(9)})
+
+
+def test_k_counts_rounds_not_casts(zones):
+    out = utility([make_round(1, casts=[cast(t=1), cast(t=2), cast(t=30)]), make_round(2),
+                   make_round(3, casts=[cast(team="O", pid="q1")])], zones)
+    assert [c["rounds"] for c in out["contexts"]] == [3]
+    assert out["contexts"][0]["players"] == [["p1", "cypher", 3]]
+    assert len(out["zones"]) == 1
+    row = dict(zip(out["zone_fields"], out["zones"][0]))
+    assert (row["rounds"], row["rounds_setup"], row["rounds_mid"], row["casts"]) == (1, 1, 1, 3)
+
+
+def test_bins_need_three_matches(zones):
+    two = [make_round(1, f"s{i}", [cast()]) for i in range(2)]
+    assert utility(two, zones)["bins"] == []
+    assert len(utility(two + [make_round(1, "s3", [cast()])], zones)["bins"]) == 1
+
+
+@pytest.mark.parametrize("bad", [{"series_id": "1"}, [{"tracks": []}], {"x": "2026-01-01T10:00:00Z"},
+                                 {"x": ["00000000-0000-4000-8000-000000000000"]}])
+def test_event_level_output_is_rejected(bad):
+    with pytest.raises(ValueError, match="event-level"):
+        check_aggregate(bad)
+
+
+def test_ability_table():
+    assert SETUP_ABILITIES <= set(ABILITIES)
+    assert {a["category"] for a in ABILITIES.values()} <= set(CATEGORIES)
+
+
+def feed(game_id):
+    """One round: buy-phase trapwire, plant, kill, win."""
+    def player(pid, agent, items, status="active"):
+        return {"id": pid, "participationStatus": status, "character": {"id": agent}, "inventory": {"items": [{"id": i} for i in items]}}
+
+    state = {"games": [{"id": game_id, "map": {"name": "testmap"}, "teams": [
+        {"id": "T", "side": "defender", "loadoutValue": 20000, "players": [
+            player("p1", "cypher", ["operator"]), player("p2", "sova", [], "inactive")]},
+        {"id": "O", "side": "attacker", "loadoutValue": 3000, "players": [player("q1", "jett", ["melee"])]}]}]}
+    where = {"teamId": "T", "game": {"position": {"x": 1, "y": 2}}}
+
+    def envelope(sec, kind, actor, target=None, full=False):
+        return json.dumps({"occurredAt": f"2026-01-01T00:00:{sec:02d}Z", "events": [
+            {"type": kind, "actor": actor, "target": target or {"id": "x"}, "includesFullState": full,
+             "seriesState": state if full else {"games": [{"id": game_id}]}}]})
+
+    kill = {"id": "p1", "state": where, "stateDelta": {"round": {"weaponKills": {"operator": 1}}}}
+    return [envelope(0, "round-started-freezetime", {"id": "round-1"}, full=True),
+            envelope(10, "player-used-ability", {"id": "p1", "state": where}, {"id": "trapwire"}),
+            envelope(30, "round-ended-freezetime", {"id": "round-1"}, full=True),
+            envelope(50, "player-completed-plantBomb", {"id": "q1", "state": where}),
+            envelope(55, "player-killed-player", kill, {"id": "q1"}),
+            envelope(56, "team-won-round", {"id": "T"})]
+
+
+def test_parse_round():
+    rounds = parse_rounds(feed("g1"), "s1", {"g1"})
+    assert len(rounds) == 1
+    r = rounds[0]
+    assert (r["att"], r["def"], r["winner"], r["plant"]["t"]) == ("O", "T", "T", 20)
+    assert (r["casts"][0]["buy"], r["casts"][0]["t"]) == (True, -20)
+    assert r["players"]["p1"] == {"team": "T", "agent": "cypher", "weapon": "operator"}
+    assert r["players"]["q1"]["weapon"] is None
+    assert "p2" not in r["players"]  # inactive substitute
+    assert (r["kills"][0]["w"], r["kills"][0]["t"]) == ("operator", 25)
+
+
+def test_restarted_round_counts_once():
+    aborted = feed("g1")[:3]
+    rounds = parse_rounds(aborted + feed("g1"), "s1", {"g1"})
+    assert len(rounds) == 1
+    assert rounds[0]["winner"] == "T"
+
+
+def test_invalid_session_is_dropped():
+    assert parse_rounds(feed("g1"), "s1", set()) == []
+    assert len(parse_rounds(feed("bad") + feed("g1"), "s1", {"g1"})) == 1

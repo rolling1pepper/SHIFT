@@ -31,6 +31,11 @@ Read its `README.md` (format, recipes, caveats) and data usage rules before writ
 - Buy-phase casts happen before t = 0; our extractor stores them with `buy=True` and an approximate negative t.
 
 ### Gotchas
+- Substitutes stay in the team's player list with `participationStatus = inactive`: skip them, or compositions get 6–7
+  agents (884 team-rounds). 11 rounds were restarted after a stoppage and appear twice: keep the last attempt. The
+  pipeline does both (40,623 rounds); the research scripts do not (40,635).
+- "X Site" callout points can be 13–19 m from the real plant spot (Pearl, Sunset). The pipeline moves them to the centre
+  of the plants: plants inside a Site zone go from 9% to 90% on Pearl and from 8% to 82% on Sunset.
 - Partial `seriesState`: missing ≠ deleted. Removals are explicit `!` events.
 - `meta/games.csv` `session_valid=False` rows (98 VALORANT game rows): exclude. Three files contain two feed sessions.
 - VCT Americas 2025 positions are **1 Hz** (5 Hz elsewhere) — supplement interpolation is less precise there.
