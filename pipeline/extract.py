@@ -58,7 +58,7 @@ def _new_round(series_id, game, event, t_abs):
     return {"series": series_id, "game": game["id"], "map": game["map"]["name"], "round": event["actor"]["id"],
             "att": side.get("attacker"), "def": side.get("defender"), "t_freeze": t_abs, "t0": None, "winner": None,
             "plant": None, "loadout": {}, "players": {}, "casts": [], "kills": [], "snipers": {}, "tracks": {},
-            "snaps": {}, "sniper_moves": [], "floor": set()}
+            "snaps": {}, "snipers_end": None, "floor": set()}
 
 
 def _end_buy_phase(cur, game, t_abs):
@@ -76,6 +76,11 @@ def _end_buy_phase(cur, game, t_abs):
         if snipers:
             cur["snipers"][player["id"]] = snipers
             cur["tracks"][player["id"]] = []
+
+
+def _end_round(cur, game):
+    """Who holds a sniper rifle when the round ends. The feed has no pick-up or drop events for VALORANT."""
+    cur["snipers_end"] = {p["id"]: held for _, p in _players(game) if (held := sorted(_items(p) & SNIPERS))}
 
 
 def _track_positions(cur, game, t):
@@ -115,8 +120,6 @@ def _record(cur, event, t, t_abs):
         cur["plant"] = {"t": t, "x": q.get("x"), "y": q.get("y"), "pid": actor["id"]}
     elif kind == "team-won-round":
         cur["winner"] = actor["id"]
-    elif kind in ("player-pickedUp-item", "player-dropped-item") and target["id"] in SNIPERS:
-        cur["sniper_moves"].append((t, "pickup" if "picked" in kind else "drop", actor["id"], target["id"]))
 
 
 def parse_rounds(lines, series_id, valid):
@@ -138,6 +141,9 @@ def parse_rounds(lines, series_id, valid):
                 continue
             if kind == "round-ended-freezetime" and full:
                 _end_buy_phase(cur, game, t_abs)
+                continue
+            if kind == "game-ended-round" and full:
+                _end_round(cur, game)
                 continue
             t = None if cur["t0"] is None else round(t_abs - cur["t0"], 2)
             if game.get("teams"):

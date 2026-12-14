@@ -206,6 +206,38 @@ teammates' zones change in 7% of player-maps (46/696, near chance), the Op playe
 Attack: more groups than expected are significant for plant time (6 of 20) and share away from sites (3 of 20), but only
 9 groups or fewer can be checked on later matches. Too few to claim team-specific attack effects.
 
+## 6b. The Operator module in the product
+
+`pipeline/sniper.py`, run by `python -m pipeline export`. Claims come from the first 60% of matches and are scored on the rest.
+
+| Claim | Claims | Promised | Happened | Note |
+|---|---|---|---|---|
+| A player starts with the Operator when the team has one and the player is on the server | 316 | 27.9% | 29.5% | pulled toward 1 in 5, strength 20; the plain count says 31.0% |
+| The team has an Operator in a full buy (gear >= 20,000), per map and side | 466 | 19.2% | 21.4% | pulled toward other teams, strength 40 |
+| A defender with the Operator stands >= 1 m further forward or deeper than other Operator players at 20–30 s | 34 | 1.5 m | 2.6 m | 28 of 34 (82%) kept their direction |
+
+- "The main sniper" by plain count is badly inflated when roster changes are ignored: in 85 teams the most frequent holder had
+  68% of the early Operator rounds and 47% of the later ones. Hence "when the player is on the server".
+- Operators are bought in 23% of defense rounds and 5% of attack rounds.
+- Possession, all teams (11,453 team-rounds that start with exactly one Operator): the holder dies in 60%. After that a teammate has
+  it at the end in 20%, an enemy in 13%, nobody in 67%. When it survives a round (5,833), the same player starts the next round
+  with it in 63% and a teammate in 34%.
+- **Correction to §6.** The first study kept only rounds with 4+ players of the team alive at 20 s. Rounds with early deaths are
+  rarer with an Operator (8.8% against 11.7%), so the filter exaggerated the change. With every full buy (groups with >= 5
+  rounds of each kind):
+
+  | Side | Metric | Without | Change with an Operator | Groups |
+  |---|---|---|---|---|
+  | Defense | first kill of the round | 27.0 s | **−1.3 s** [−2.0, −0.5] (was −1.8) | 423 |
+  | Defense | opening duel won | 55% | +5 points [+3, +7] | 423 |
+  | Defense | round won | 54% | 0 [−2, +2] | 423 |
+  | Attack | plant | 55.9 s | +6.0 s [+3.9, +8.0] | 85 |
+  | Attack | opening duel won | 49% | +6 points [+2, +10] | 122 |
+  | Attack | players near one site at 30 s | 1.42 | −0.34 [−0.46, −0.23] | 122 |
+  | Attack | round won | 57% | +4 points [0, +8], too close to zero to claim | 122 |
+
+  With groups of >= 10 the defense timing is −0.9 s [−1.8, 0.0]: the direction holds, the size is small. Quote "about a second".
+
 ## 7. Data quality checks
 
 - Event-snapshot positions vs precise supplement positions: median 0.9 m, p75 2.7 m, p90 4.3 m (series 2934509,

@@ -48,6 +48,9 @@ matches. Method and numbers: `docs/FINDINGS.md`, section 4.
 The third screen is attack tells: which site a team's early utility points to, weighed against what all other teams do after
 the same cue. Over 1,428 cues we promised 68% and it happened in 68% of later rounds; the usual split gives 45%.
 
+The fourth screen is the Operator: how often the opponent has it, who holds it, where they stand at 10–40 s, where the weapon goes
+when the holder dies or survives, and what it changes in a round on average.
+
 ## Reproduce the research
 See `analysis/README.md`. Short version:
 ```

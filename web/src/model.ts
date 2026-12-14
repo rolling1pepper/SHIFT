@@ -39,7 +39,21 @@ export interface Team extends TeamEntry {
   utility: { contexts: Context[]; zone_fields: string[]; zones: Row[]; bin_fields: string[]; bins: Row[] };
   predictability: { repeat: RepeatClaim[]; usual: UsualClaim[] };
   tells: { cues: TellCue[]; sites: { map: string; plants: Record<string, number>; matches: number }[] };
+  operator: TeamOperator;
 }
+
+export type Possession = Record<"rounds" | "died" | "died_mate" | "died_enemy" | "died_lost" | "survived" | "next_same" | "next_mate" | "next_none", number>;
+interface Checked { chance: number; early: number | null; later_k: number; later_n: number }
+export interface TeamOperator {
+  buys: (Checked & { map: string; side: Side; k: number; n: number; matches: number; others: number })[];
+  holders: (Checked & { player: string; k: number; n: number; matches: number; last: string; agents: [string, number][] })[];
+  /** cm further forward (+) or deeper (-) than other Operator players on defense */
+  leans: { player: string; cm: number; samples: number; matches: number; early: number | null; later: number | null }[];
+  spots: [string, Side, string, number, number, number, number][]; // map, side, player, second, zone (-1 = all), rounds, matches
+  possession: Possession;
+}
+export interface Effect { side: Side; metric: string; without: number; change: number; low: number; high: number; groups: number }
+interface TrackRecord { tested: number; promised: number; happened: number; calibration: Band[] }
 
 /** An ability used early from a zone, and the site where the spike goes down after it. See pipeline/tells.py. */
 export interface CommonCue { ability: string; zone: number; site: string; chance: number; usual: number; k: number; n: number }
@@ -64,6 +78,11 @@ export interface League {
   tells: {
     tested: number; promised: number; happened: number; usual: number; calibration: Band[];
     common: Record<string, CommonCue[]>; trust: Record<string, Record<string, { right: number; rounds: number }>>;
+  };
+  operator: {
+    full_buy: number; min_lean_cm: number; buys: TrackRecord; holders: TrackRecord; possession: Possession; effects: Effect[];
+    lean: { tested: number; held: number };
+    spots: [string, Side, number, number, number][]; // map, side, second, zone (-1 = all), rounds
   };
   adaptation: Record<string, { observed: number; random: number; low: number; high: number; rounds: number }>;
 }

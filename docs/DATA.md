@@ -27,7 +27,8 @@ Read its `README.md` (format, recipes, caveats) and data usage rules before writ
 - `player-damaged-player`: `damageDealtSources[].source.name` includes abilities (hot-hands, nanoswarm, snake-bite,
   shock-bolt, paint-shells, trapwire, turret) — usable to infer where damaging utility landed (victim positions).
 - `player-completed-plantBomb`: planter position → site (clustered per map; plants happen in ~67% of rounds).
-- `player-pickedUp-item` / `player-dropped-item` with `operator` → possession hand-offs.
+- VALORANT feeds have **no** item pick-up or drop events. Operator possession comes from player inventories in the full states
+  of `round-ended-freezetime` (start of the round) and `game-ended-round` (end): dead players hold nothing there.
 - Buy-phase casts happen before t = 0; our extractor stores them with `buy=True` and an approximate negative t.
 
 ### Gotchas

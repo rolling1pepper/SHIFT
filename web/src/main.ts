@@ -5,13 +5,15 @@ import { drawMap } from "./map";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots, usualSpot } from "./model";
 import { predictScreen } from "./predict";
+import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
 import type { Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
 
-interface State extends Filters { screen: "map" | "predict" | "tells"; team: string; ability: string; view: "all" | "zones" | "grid" }
+interface State extends Filters { screen: "map" | "predict" | "tells" | "operator"; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
+const TIMES = ["10", "20", "30", "40"];
 const LIST_LENGTH = 10;
 const SIDES: [Side, string][] = [["def", "Defense"], ["att", "Attack"]];
 const PHASES: { id: Phase | "any"; label: string; text: string }[] = [
@@ -35,6 +37,7 @@ let selectedZone: number | null = null;
 let tableOpen = false;
 const state: State = {
   screen: "map",
+  time: "20",
   team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "all",
 };
 
@@ -62,7 +65,10 @@ const mapOptions = () => tally(team.utility.contexts.map((c) => [c.map, c.rounds
 /** Replace choices the current team, map and side do not have. Runs on every render, so no filter can go stale. */
 function repair() {
   if (state.screen === "tells") Object.assign(state, { side: "att", player: "", patch: "", comp: "" });
-  else if (state.screen !== "predict") state.screen = "map";
+  else if (state.screen === "operator") {
+    Object.assign(state, { patch: "", comp: "" });
+    if (!team.operator.holders.some((p) => p.player === state.player)) state.player = "";
+  } else if (state.screen !== "predict") state.screen = "map";
   else Object.assign(state, { side: "def", patch: "", comp: "" }); // the index covers defense only, over all patches
   const played = mapOptions().map(([map]) => map);
   if (!played.includes(state.map)) state.map = played[0]!;
@@ -71,6 +77,7 @@ function repair() {
   const here = contexts();
   if (!here.some((c) => c.patch === state.patch)) state.patch = "";
   if (!here.some((c) => compKey(c.comp) === state.comp)) state.comp = "";
+  if (!TIMES.includes(state.time)) state.time = "20";
   if (!here.some((c) => c.players.some(([pid]) => pid === state.player))) state.player = "";
   if (!["all", "zones", "grid"].includes(state.view)) state.view = "all";
   if (state.view === "grid" && gridOff()) state.view = "zones";
@@ -127,6 +134,13 @@ function filterBar() {
   const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map }));
   const player = select("Player", state.player, [["", "All players"],
     ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player }));
+  if (state.screen === "operator") {
+    const played = new Set(players.map(([pid]) => pid));
+    const holders = team.operator.holders.filter((p) => played.has(p.player)).sort((a, b) => b.k - a.k);
+    return h("div", { class: "filters" }, opponent, map, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
+      select("Holder", state.player, [["", "Everyone"], ...holders.map((p): [string, string] =>
+        [p.player, `${playerName(p.player)} (${plural(p.k, "Operator round")})`])], (pid) => set({ player: pid })));
+  }
   if (state.screen === "tells") return h("div", { class: "filters" }, opponent, map);
   if (state.screen === "predict") return h("div", { class: "filters" }, opponent, map, player);
   return h("div", { class: "filters" }, opponent, map,
@@ -307,7 +321,7 @@ function render() {
   const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
   const c = team.coverage;
   app.replaceChildren(
-    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["map", "Utility map"], ["predict", "Predictability"], ["tells", "Attack tells"]] as const).map(([id, text]) => h("button", {
+    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["map", "Utility map"], ["predict", "Predictability"], ["tells", "Attack tells"], ["operator", "Operator"]] as const).map(([id, text]) => h("button", {
       type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false", onclick: () => set({ screen: id }),
     }, text)))),
     filterBar(),
@@ -318,6 +332,10 @@ function render() {
       onOpen: (c) => set({ screen: "map", view: "zones", side: "def", phase: "setup", ability: c.ability, player: c.player }, c.zones[0]),
     }) : state.screen === "tells" ? tellsScreen({
       index, league, team, map: state.map, info: maps[state.map]!, compact: innerWidth <= 560, showTip, hideTip,
+    }) : state.screen === "operator" ? operatorScreen({
+      index, league, team, map: state.map, info: maps[state.map]!, side: state.side, player: state.player, time: state.time,
+      timeControl: segmented("Second of the round", state.time, TIMES.map((t) => [t, t]), (time) => set({ time })),
+      legend: legend(), compact: innerWidth <= 560, showTip, hideTip,
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)));
   hideTip();
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });

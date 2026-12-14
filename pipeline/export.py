@@ -8,6 +8,8 @@ from .abilities import ABILITIES, FUNCTIONS, PLACEMENTS
 from .config import BIN_CM, PHASES
 from .floor import floor_plan
 from .predictability import build as build_predictability
+from .sniper import POSSESSION
+from .sniper import build as build_operator
 from .tells import build as build_tells
 from .utility import coverage, team_utility, unknown_abilities
 from .zones import plants_by_map
@@ -19,6 +21,8 @@ TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
 IDS = object()
 _COVERAGE = {"matches": None, "maps": None, "rounds": None, "first": None, "last": None}
 _TEAM = {"id": None, "name": None, "coverage": _COVERAGE}
+_BANDS = dict.fromkeys(("claims", "rounds", "promised", "happened"))
+_TRACK = {**dict.fromkeys(("tested", "rounds", "promised", "happened", "raw", "prior")), "calibration": _BANDS}
 SCHEMAS = {
     "maps": {IDS: {"zones": None, "sites": {IDS: None}, "floor": None, "labels": None,
                    "site_areas": {IDS: None}, "floor_matches": None}},
@@ -36,7 +40,13 @@ SCHEMAS = {
                                     "later_k", "later_n"))},
         "tells": {"cues": dict.fromkeys(("map", "ability", "zone", "site", "chance", "usual", "others", "k", "n",
                                          "matches", "early", "later_k", "later_n")),
-                  "sites": {"map": None, "plants": {IDS: None}, "matches": None}}},
+                  "sites": {"map": None, "plants": {IDS: None}, "matches": None}},
+        "operator": {
+            "buys": dict.fromkeys(("map", "side", "k", "n", "matches", "chance", "others", "early", "later_k", "later_n")),
+            "holders": dict.fromkeys(("player", "k", "n", "matches", "last", "agents", "chance", "early", "later_k",
+                                      "later_n")),
+            "leans": dict.fromkeys(("player", "cm", "samples", "matches", "early", "later")),
+            "spots": None, "possession": dict.fromkeys(POSSESSION)}},
     "league": {
         **dict.fromkeys(("transitions", "marked", "min_matches", "min_rounds", "alpha", "usual_alpha", "index_held",
                          "index_tested", "usual_promised", "usual_happened", "usual_raw", "usual_tested")),
@@ -48,7 +58,12 @@ SCHEMAS = {
                              "above_usual", "above_usual_tested")),
             "calibration": dict.fromkeys(("claims", "rounds", "promised", "happened")),
             "common": {IDS: dict.fromkeys(("ability", "zone", "site", "chance", "usual", "k", "n"))},
-            "trust": {IDS: {IDS: {"right": None, "rounds": None}}}}},
+            "trust": {IDS: {IDS: {"right": None, "rounds": None}}}},
+        "operator": {
+            **dict.fromkeys(("full_buy", "min_matches", "min_rounds", "min_lean_cm", "buy_alpha", "holder_alpha", "spots")),
+            "buys": _TRACK, "holders": _TRACK, "possession": dict.fromkeys(POSSESSION),
+            "lean": dict.fromkeys(("alpha", "tested", "held", "promised_cm", "happened_cm")),
+            "effects": dict.fromkeys(("side", "metric", "without", "change", "low", "high", "groups"))}},
 }
 
 
@@ -85,6 +100,7 @@ def export(dataset, zones, out_dir, log=print):
         **floor_plan(z, dataset.floor[m], dataset.map_matches[m], plants[m])} for m, z in zones.items()}, "maps")
     claims, league = build_predictability(dataset.rounds, zones)
     tells, league["tells"] = build_tells(dataset.rounds, zones)
+    operator, league["operator"] = build_operator(dataset.rounds, zones)
     _write(out_dir / "league.json", league, "league")
     by_team = defaultdict(list)
     for r in dataset.rounds:
@@ -94,11 +110,11 @@ def export(dataset, zones, out_dir, log=print):
     for team, rounds in sorted(by_team.items()):
         entry = {"id": team, "name": dataset.teams[team], "coverage": coverage(rounds)}
         utility = team_utility(rounds, team, zones, dataset.patches)
-        pids = {p[0] for c in utility["contexts"] for p in c["players"]}
+        pids = {p[0] for c in utility["contexts"] for p in c["players"]} | {h["player"] for h in operator[team]["holders"]}
         _write(out_dir / "teams" / f"{team}.json",
                {**entry, "players": {p: dataset.players.get(p, p) for p in sorted(pids)}, "utility": utility,
                 "predictability": {k: [c for c in rows if c["player"] in pids] for k, rows in claims.items()},
-                "tells": tells.get(team, {"cues": [], "sites": []})}, "team")
+                "tells": tells.get(team, {"cues": [], "sites": []}), "operator": operator[team]}, "team")
         index.append(entry)
     _write(out_dir / "index.json", {"teams": index, "abilities": ABILITIES, "placements": PLACEMENTS,
                                     "functions": FUNCTIONS, "phases": PHASES, "bin_cm": BIN_CM,
