@@ -67,6 +67,13 @@ def test_k_counts_rounds_not_casts(zones):
     assert (row["rounds"], row["rounds_setup"], row["rounds_mid"], row["casts"]) == (1, 1, 1, 3)
 
 
+def test_match_counts(zones):
+    out = utility([make_round(i, s, [cast(t=10 if s == "s1" else 30)] if s != "s3" else []) for s in ("s1", "s2", "s3") for i in (1, 2)], zones)
+    assert out["contexts"][0]["matches"] == 3
+    row = dict(zip(out["zone_fields"], out["zones"][0]))
+    assert [row[f] for f in ("rounds", "matches", "matches_early", "matches_mid", "matches_post")] == [4, 2, 1, 1, 0]
+
+
 def test_bins_need_three_matches(zones):
     two = [make_round(1, f"s{i}", [cast()]) for i in range(2)]
     assert utility(two, zones)["bins"] == []

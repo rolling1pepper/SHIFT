@@ -29,6 +29,17 @@ The exported JSON holds aggregates only: rounds and casts counted per callout zo
 only where a player used the ability in at least 3 matches. `pipeline/export.py` writes only fields on an explicit allowlist and rejects match
 ids and timestamps. `tools/check_no_data.py` scans the whole git history for data files and feed content.
 
+## Run the web app
+Needs Node.js 22+ and the files in `derived/web` from the pipeline (or set `SHIFT_WEB_DATA` to their folder).
+```
+cd web
+npm install
+npm run dev      # or: npm run build, npm test
+```
+The first screen is the utility map: choose an opponent, map, side, time, player, patch or composition and see from which
+callout zones they used an ability, always as "k of n rounds" with the number of matches. The map is our own schematic
+drawn from callout points. Spots seen in fewer than 3 matches are left out of the list of habits.
+
 ## Reproduce the research
 See `analysis/README.md`. Short version:
 ```

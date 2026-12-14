@@ -1,0 +1,190 @@
+/** Types of the aggregate files and the arithmetic behind the utility map. No DOM here. */
+
+export type Phase = "setup" | "early" | "mid" | "post";
+export type Side = "att" | "def";
+
+export interface Ability {
+  agent: string;
+  label: string;
+  placement: "placeable" | "thrown" | "self";
+  function: string | null;
+  throw_origin: boolean;
+  position_note: string | null;
+}
+export interface Coverage { matches: number; maps: number; rounds: number; first: string; last: string }
+export interface TeamEntry { id: string; name: string; coverage: Coverage }
+export interface Index {
+  teams: TeamEntry[];
+  abilities: Record<string, Ability>;
+  phases: Phase[];
+  bin_cm: number;
+  coverage: Coverage;
+}
+export interface MapInfo { zones: [string, number, number][]; sites: Record<string, [number, number]> }
+export interface Context {
+  map: string; side: Side; patch: string; comp: string[]; rounds: number; matches: number;
+  players: [string, string, number][];
+}
+type Row = (number | string)[];
+export interface Team extends TeamEntry {
+  players: Record<string, string>;
+  utility: { contexts: Context[]; zone_fields: string[]; zones: Row[]; bin_fields: string[]; bins: Row[] };
+}
+
+export interface Filters {
+  map: string;
+  side: Side;
+  phase: Phase | "any";
+  player: string; // "" = every player
+  patch: string; // "" = every patch
+  comp: string; // agents joined by "+", "" = every composition
+}
+
+/** A habit is shown only when it was seen in at least this many matches. */
+export const MIN_MATCHES = 3;
+/** Pulls small samples down when habits are ranked. It never changes a number on screen. */
+const RANK_PRIOR = 6;
+
+export interface Sample { rounds: number; matches: number }
+/** "In `rounds` of `of.rounds` rounds the ability was used from this zone." */
+export interface Spot { ability: string; zone: number; rounds: number; matches: number; players: string[]; of: Sample }
+
+export const compKey = (comp: string[]) => comp.join("+");
+export const share = (s: Spot) => (s.of.rounds ? s.rounds / s.of.rounds : 0);
+const rank = (s: Spot) => s.rounds / (s.of.rounds + RANK_PRIOR);
+
+function column(fields: string[], name: string): number {
+  const i = fields.indexOf(name);
+  if (i < 0) throw new Error(`The data has no field "${name}". Run the pipeline export again.`);
+  return i;
+}
+
+export function matchingContexts(team: Team, f: Filters): Set<number> {
+  const out = new Set<number>();
+  team.utility.contexts.forEach((c, i) => {
+    if (c.map === f.map && c.side === f.side && (!f.patch || c.patch === f.patch) &&
+        (!f.comp || compKey(c.comp) === f.comp)) out.add(i);
+  });
+  return out;
+}
+
+/** Rounds and matches in which the agent was played (by the chosen player, if any). */
+export function agentSample(team: Team, contexts: Set<number>, agent: string, player: string): Sample {
+  let rounds = 0, matches = 0;
+  for (const i of contexts) {
+    const c = team.utility.contexts[i]!;
+    const played = c.players.filter(([pid, a]) => a === agent && (!player || pid === player));
+    if (!played.length) continue;
+    rounds += played.reduce((n, p) => n + p[2], 0);
+    matches += c.matches;
+  }
+  return { rounds, matches };
+}
+
+/** Rounds per ability and zone. Contexts never share a round, and one ability has one owner, so rows can be added up. */
+export function spots(team: Team, f: Filters, abilities: Record<string, Ability>): Spot[] {
+  const contexts = matchingContexts(team, f);
+  const at = (name: string) => column(team.utility.zone_fields, name);
+  const suffix = f.phase === "any" ? "" : `_${f.phase}`;
+  const ctx = at("context"), pid = at("player"), ab = at("ability"), zoneAt = at("zone");
+  const k = at(`rounds${suffix}`), m = at(`matches${suffix}`);
+  const samples = new Map<string, Sample>();
+  const out = new Map<string, Spot>();
+  for (const row of team.utility.zones) {
+    const rounds = row[k] as number, matches = row[m] as number, zone = row[zoneAt] as number;
+    const ability = row[ab] as string, player = row[pid] as string;
+    if (!rounds || !contexts.has(row[ctx] as number) || (f.player && player !== f.player)) continue;
+    const agent = abilities[ability]!.agent;
+    let of = samples.get(agent);
+    if (!of) samples.set(agent, (of = agentSample(team, contexts, agent, f.player)));
+    const key = `${ability}|${zone}`;
+    const spot = out.get(key);
+    if (spot) {
+      spot.rounds += rounds;
+      spot.matches += matches;
+      if (!spot.players.includes(player)) spot.players.push(player);
+    } else {
+      out.set(key, { ability, zone, rounds, matches, players: [player], of });
+    }
+  }
+  return [...out.values()].sort((a, b) => rank(b) - rank(a) || b.rounds - a.rounds);
+}
+
+export interface Cell { x: number; y: number; casts: number }
+
+/** Fine grid: casts per cell. The export has no patch or composition here, so those filters cannot apply. */
+export function gridCells(team: Team, f: Filters, ability: string, phases: Phase[], binCm: number): Cell[] {
+  const at = (name: string) => column(team.utility.bin_fields, name);
+  const map = at("map"), side = at("side"), pid = at("player"), ab = at("ability"), x = at("x"), y = at("y");
+  const counted = (f.phase === "any" ? phases : [f.phase]).map((p) => at(`casts_${p}`));
+  const out = new Map<string, Cell>();
+  for (const row of team.utility.bins) {
+    if (row[map] !== f.map || row[side] !== f.side || row[ab] !== ability || (f.player && row[pid] !== f.player)) continue;
+    const casts = counted.reduce((n, i) => n + (row[i] as number), 0);
+    if (!casts) continue;
+    const key = `${row[x]}|${row[y]}`;
+    const cell = out.get(key);
+    if (cell) cell.casts += casts;
+    else out.set(key, { x: ((row[x] as number) + 0.5) * binCm, y: ((row[y] as number) + 0.5) * binCm, casts });
+  }
+  return [...out.values()];
+}
+
+export type Point = [number, number];
+
+/**
+ * Zone shapes for the schematic: the area closer to this callout than to any other (the rule the pipeline uses to
+ * assign positions), cut off at `radius` around the callout.
+ */
+export function zoneShapes(points: Point[], radius: number): Point[][] {
+  return points.map(([px, py], i) => {
+    let shape: Point[] = Array.from({ length: 40 }, (_, k) => {
+      const angle = (k / 40) * 2 * Math.PI;
+      return [px + radius * Math.cos(angle), py + radius * Math.sin(angle)];
+    });
+    points.forEach(([qx, qy], j) => {
+      if (i === j || (qx === px && qy === py)) return;
+      const nx = qx - px, ny = qy - py;
+      const limit = (qx * qx + qy * qy - px * px - py * py) / 2;
+      const beyond = ([x, y]: Point) => x * nx + y * ny - limit; // <= 0: closer to this callout
+      const next: Point[] = [];
+      shape.forEach((a, k) => {
+        const b = shape[(k + 1) % shape.length]!;
+        const da = beyond(a), db = beyond(b);
+        if (da <= 0) next.push(a);
+        if (da <= 0 !== db <= 0) {
+          const t = da / (da - db);
+          next.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+        }
+      });
+      shape = next;
+    });
+    return shape;
+  });
+}
+
+export function centroid(shape: Point[]): Point {
+  let area = 0, cx = 0, cy = 0;
+  const [ox, oy] = shape[0]!; // measured from a corner to keep the numbers small
+  shape.forEach(([x0, y0], i) => {
+    const [x1, y1] = shape[(i + 1) % shape.length]!;
+    const cross = (x0 - ox) * (y1 - oy) - (x1 - ox) * (y0 - oy);
+    area += cross;
+    cx += (x0 + x1 - 2 * ox) * cross;
+    cy += (y0 + y1 - 2 * oy) * cross;
+  });
+  return [ox + cx / (3 * area), oy + cy / (3 * area)];
+}
+
+/** Typical distance between neighbouring callouts, so that shapes touch but do not sprawl. */
+export function schematicRadius(points: Point[]): number {
+  const nearest = points.map(([x, y], i) =>
+    Math.min(...points.filter((_, j) => j !== i).map(([a, b]) => Math.hypot(a - x, b - y)))).sort((a, b) => a - b);
+  return nearest[Math.floor(nearest.length / 2)]! * 1.15;
+}
+
+/** Colour step 0-5. The scale is fixed, so colours mean the same for every team and filter. */
+export const SHARE_STEPS = [0.1, 0.25, 0.5, 0.75];
+export function shareStep(value: number): number {
+  return value <= 0 ? 0 : 1 + SHARE_STEPS.filter((s) => value >= s).length;
+}

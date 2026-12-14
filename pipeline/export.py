@@ -21,7 +21,8 @@ SCHEMAS = {
                                                   "throw_origin": None, "position_note": None}},
               "placements": None, "functions": None, "phases": None, "bin_cm": None, "coverage": _COVERAGE},
     "team": {**_TEAM, "players": {IDS: None}, "utility": {
-        "contexts": {"map": None, "side": None, "patch": None, "comp": None, "rounds": None, "players": None},
+        "contexts": {"map": None, "side": None, "patch": None, "comp": None, "rounds": None, "matches": None,
+                     "players": None},
         "zone_fields": None, "zones": None, "bin_fields": None, "bins": None}},
 }
 

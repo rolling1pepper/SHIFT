@@ -1,0 +1,263 @@
+import "./style.css";
+import { h } from "./dom";
+import { drawMap } from "./map";
+import type { ZoneValue } from "./map";
+import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots } from "./model";
+import type { Filters, Index, MapInfo, Phase, Side, Spot, Team } from "./model";
+
+interface State extends Filters { team: string; ability: string; view: "zones" | "grid" }
+
+const DEFAULT_TEAM = "3429"; // Cloud9 GC
+const LIST_LENGTH = 8;
+const SIDES: [Side, string][] = [["def", "Defense"], ["att", "Attack"]];
+const PHASES: { id: Phase | "any"; label: string; text: string }[] = [
+  { id: "setup", label: "Setup", text: "in the buy phase or the first 5 s" },
+  { id: "early", label: "5–20 s", text: "5–20 s into the round" },
+  { id: "mid", label: "After 20 s", text: "after 20 s, before any plant" },
+  { id: "post", label: "After plant", text: "after the plant" },
+  { id: "any", label: "Whole round", text: "at any time in the round" },
+];
+
+const app = document.querySelector<HTMLElement>("#app")!;
+const tip = h("div", { class: "tip", role: "status", hidden: true });
+document.body.append(tip);
+
+let index: Index;
+let maps: Record<string, MapInfo>;
+let team: Team;
+let lastRequest = 0;
+let selectedZone: number | null = null;
+let tableOpen = false;
+const state: State = {
+  team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "zones",
+};
+
+async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${path}`);
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  return response.json() as Promise<T>;
+}
+
+const title = (text: string) => text.replace(/(^|[\s/-])\w/g, (c) => c.toUpperCase());
+const percent = (value: number) => `${Math.round(value * 100)}%`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : word === "match" ? "es" : "s"}`;
+const playerName = (pid: string) => team.players[pid] ?? pid;
+const names = (s: Spot) => s.players.map(playerName).join(", ");
+const zoneName = (zone: number) => maps[state.map]!.zones[zone]![0];
+const isPlaceable = (ability: string) => index.abilities[ability]!.placement === "placeable";
+const phaseText = () => PHASES.find((p) => p.id === state.phase)!.text;
+const contexts = () => team.utility.contexts.filter((c) => c.map === state.map && c.side === state.side);
+
+/** Rounds per key, most played first. */
+function tally(items: [string, number][]): [string, number][] {
+  const rounds = new Map<string, number>();
+  for (const [key, n] of items) rounds.set(key, (rounds.get(key) ?? 0) + n);
+  return [...rounds].sort((a, b) => b[1] - a[1]);
+}
+const mapOptions = () => tally(team.utility.contexts.map((c) => [c.map, c.rounds]));
+
+/** Replace choices the current team, map and side do not have. Runs on every render, so no filter can go stale. */
+function repair() {
+  const played = mapOptions().map(([map]) => map);
+  if (!played.includes(state.map)) state.map = played[0]!;
+  if (!SIDES.some(([id]) => id === state.side)) state.side = "def";
+  if (!PHASES.some((p) => p.id === state.phase)) state.phase = "setup";
+  const here = contexts();
+  if (!here.some((c) => c.patch === state.patch)) state.patch = "";
+  if (!here.some((c) => compKey(c.comp) === state.comp)) state.comp = "";
+  if (!here.some((c) => c.players.some(([pid]) => pid === state.player))) state.player = "";
+  if (state.view !== "grid" || state.patch || state.comp) state.view = "zones"; // the grid has no patch or composition
+}
+
+function set(change: Partial<State>, zone: number | null = null) {
+  Object.assign(state, change);
+  selectedZone = zone;
+  render();
+}
+
+async function openTeam(id: string) {
+  const request = ++lastRequest;
+  app.classList.add("loading");
+  try {
+    const next = await getJson<Team>(`teams/${id}.json`);
+    if (request !== lastRequest) return; // a later choice won
+    team = next;
+    set({ team: id });
+  } finally {
+    if (request === lastRequest) app.classList.remove("loading");
+  }
+}
+
+function dropdown(label: string, options: HTMLElement[], onPick: (value: string) => void) {
+  return h("label", { class: "field" }, h("span", {}, label),
+    h("select", { "data-key": label, onchange: (e) => onPick((e.target as HTMLSelectElement).value) }, ...options));
+}
+
+function select(label: string, value: string, options: [string, string][], onPick: (value: string) => void) {
+  return dropdown(label, options.map(([id, text]) => h("option", { value: id, selected: id === value }, text)), onPick);
+}
+
+function segmented(label: string, value: string, options: [string, string][], onPick: (value: string) => void, off = false) {
+  return h("div", { class: "field", role: "group", "aria-label": label }, h("span", {}, label),
+    h("div", { class: "segmented" }, ...options.map(([id, text]) => h("button", {
+      type: "button", "data-key": `${label}:${id}`, "aria-pressed": String(id === value), disabled: off && id !== value,
+      onclick: () => onPick(id),
+    }, text))));
+}
+
+function filterBar() {
+  const here = contexts();
+  const withRounds = (text: string, n: number) => `${text} (${plural(n, "round")})`;
+  const patches = tally(here.map((c) => [c.patch, c.rounds])).sort((a, b) => b[0].localeCompare(a[0], "en", { numeric: true }));
+  const comps = tally(here.map((c) => [compKey(c.comp), c.rounds]));
+  const players = tally(here.flatMap((c) => c.players.map(([pid, , n]): [string, number] => [pid, n])));
+  const teams = [...index.teams].sort((a, b) => a.name.localeCompare(b.name));
+  return h("div", { class: "filters" },
+    select("Opponent", state.team, teams.map((t) => [t.id, `${t.name} (${plural(t.coverage.matches, "match")})`]),
+      (id) => void openTeam(id).catch(fail)),
+    select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map })),
+    segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
+    segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
+    select("Player", state.player, [["", "All players"],
+      ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player })),
+    select("Patch", state.patch, [["", "All patches"],
+      ...patches.map(([patch, n]): [string, string] => [patch, withRounds(patch, n)])], (patch) => set({ patch })),
+    select("Composition", state.comp, [["", "All compositions"],
+      ...comps.map(([comp, n]): [string, string] => [comp, withRounds(comp.split("+").map(title).join(", "), n)])],
+    (comp) => set({ comp })));
+}
+
+function habit(s: Spot) {
+  const ability = index.abilities[s.ability]!;
+  return h("li", {}, h("button", {
+    type: "button", "data-key": `habit:${s.ability}:${s.zone}`,
+    "aria-pressed": String(s.ability === state.ability && s.zone === selectedZone),
+    onclick: () => set({ ability: s.ability }, s.zone),
+  },
+  h("span", {}, h("strong", {}, `${ability.label}, ${zoneName(s.zone)}`), h("small", {}, `${title(ability.agent)}: ${names(s)}`)),
+  h("span", { class: "number" }, h("strong", {}, percent(share(s))),
+    h("small", {}, `${s.rounds} of ${s.of.rounds} rounds, ${plural(s.matches, "match")}`)),
+  h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(share(s))}` }))));
+}
+
+function habitList(found: Spot[]) {
+  const placeables = found.filter((s) => isPlaceable(s.ability));
+  const solid = placeables.filter((s) => s.matches >= MIN_MATCHES);
+  const hidden = placeables.length - solid.length;
+  return h("section", { class: "card" },
+    h("h2", {}, "Most repeated placeables"),
+    h("p", { class: "muted" }, `What they did ${phaseText()}. Past rounds, not a forecast.`),
+    solid.length
+      ? h("ol", { class: "habits" }, ...solid.slice(0, LIST_LENGTH).map(habit))
+      : h("p", { class: "empty" }, `Not enough evidence: no spot was used in ${MIN_MATCHES} or more matches with these filters.`),
+    hidden > 0 && h("p", { class: "muted" }, `Left out: ${plural(hidden, "spot")} seen in fewer than ${MIN_MATCHES} matches.`));
+}
+
+/** The abilities of the agents played under the current filters. Picks a default when the current one is not among them. */
+function abilityPicker(found: Spot[]) {
+  const agents = tally([...matchingContexts(team, state)].flatMap((i) => team.utility.contexts[i]!.players
+    .filter(([pid]) => !state.player || pid === state.player).map(([, agent, n]): [string, number] => [agent, n])));
+  const offered = Object.entries(index.abilities)
+    .filter(([, a]) => a.placement !== "self" && agents.some(([agent]) => agent === a.agent));
+  if (!offered.some(([id]) => id === state.ability)) {
+    const used = found.filter((s) => offered.some(([id]) => id === s.ability));
+    state.ability = (used.find((s) => isPlaceable(s.ability)) ?? used[0])?.ability ?? offered[0]?.[0] ?? "";
+  }
+  return dropdown("Ability", agents.map(([agent, n]) => h("optgroup", { label: `${title(agent)} (${plural(n, "round")})` },
+    ...offered.filter(([, a]) => a.agent === agent).map(([id, a]) =>
+      h("option", { value: id, selected: id === state.ability }, a.function ? `${a.label} (${a.function})` : a.label)))),
+  (ability) => set({ ability }));
+}
+
+function legend() {
+  const edges = [0, ...SHARE_STEPS, 1];
+  return h("div", { class: "legend" }, h("span", {}, "Share of rounds"), ...edges.slice(1).map((to, i) =>
+    h("span", {}, h("i", { class: `swatch step-${i + 1}` }), `${Math.round(edges[i]! * 100)}–${percent(to)}`)));
+}
+
+function spotTable(own: Spot[]) {
+  return h("details", { open: tableOpen, ontoggle: (e) => { tableOpen = (e.target as HTMLDetailsElement).open; } },
+    h("summary", { "data-key": "table" }, "Show as a table"),
+    h("table", {},
+      h("thead", {}, h("tr", {}, ...["Zone", "Share", "Rounds", "Matches", "Players"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, ...own.map((s) => h("tr", { class: s.zone === selectedZone ? "selected" : "" },
+        h("td", {}, h("i", { class: `swatch step-${shareStep(share(s))}` }), zoneName(s.zone)),
+        h("td", {}, percent(share(s))), h("td", {}, `${s.rounds} of ${s.of.rounds}`),
+        h("td", {}, String(s.matches)), h("td", {}, names(s)))))));
+}
+
+function mapCard(found: Spot[]) {
+  const picker = abilityPicker(found); // may change state.ability
+  const ability = index.abilities[state.ability];
+  if (!ability) return h("section", { class: "card" }, h("p", { class: "empty" }, "No rounds with these filters."));
+  const own = found.filter((s) => s.ability === state.ability);
+  const sample = agentSample(team, matchingContexts(team, state), ability.agent, state.player);
+  const values = new Map<number, ZoneValue>(own.map((s) => [s.zone, {
+    share: share(s),
+    lines: [`${s.rounds} of ${s.of.rounds} rounds (${percent(share(s))})`, `${plural(s.matches, "match")}: ${names(s)}`],
+  }]));
+  const grid = state.view === "grid" ? gridCells(team, state, state.ability, index.phases, index.bin_cm) : null;
+  const gridOff = Boolean(state.patch || state.comp);
+  const heading = `${ability.label}: where ${state.player ? playerName(state.player) : team.name} used it`;
+  return h("section", { class: "card" },
+    h("div", { class: "card-head" },
+      h("div", {}, h("h2", {}, heading),
+        h("p", { class: "muted" }, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}. ` +
+          `${plural(sample.rounds, "round")} in ${plural(sample.matches, "match")} with this agent.`)),
+      h("div", { class: "map-controls" }, picker,
+        segmented("Show", state.view, [["zones", "Zones"], ["grid", "Fine grid"]],
+          (view) => set({ view: view as State["view"] }), gridOff))),
+    sample.matches < MIN_MATCHES && h("p", { class: "note warn" },
+      `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Read it as a record, not a habit.`),
+    ability.position_note !== null && h("p", { class: "note" }, ability.position_note),
+    drawMap({
+      info: maps[state.map]!, label: heading, values, grid, binCm: index.bin_cm, selected: selectedZone,
+      onSelect: (zone) => set({}, zone === selectedZone ? null : zone), showTip, hideTip,
+    }),
+    grid ? h("p", { class: "muted" }, grid.length
+      ? `Dot size = uses in a ${index.bin_cm / 100} m square, all patches and compositions.`
+      : `Nothing to show: the fine grid needs an ability used in ${MIN_MATCHES} or more matches. Try Zones.`) : legend(),
+    h("p", { class: "muted" }, "Our own schematic from callout points. Zones are approximate; positions are where the player stood." +
+      (gridOff ? " The fine grid is off while a patch or composition is chosen." : "")),
+    own.length > 0 && spotTable(own));
+}
+
+function showTip(target: Element, lines: string[]) {
+  tip.replaceChildren(...lines.map((line, i) => h(i === 1 ? "strong" : "span", {}, line)));
+  tip.hidden = false;
+  const box = target.getBoundingClientRect();
+  const left = Math.min(Math.max(8, box.left + box.width / 2 - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - 8);
+  const above = box.top - tip.offsetHeight - 8;
+  tip.style.transform = `translate(${left}px, ${above > 8 ? above : box.bottom + 8}px)`;
+}
+function hideTip() { tip.hidden = true; }
+
+function render() {
+  const focused = document.activeElement?.getAttribute("data-key");
+  repair();
+  const found = spots(team, state, index.abilities);
+  const c = team.coverage;
+  app.replaceChildren(
+    h("header", {}, h("h1", {}, "SHIFT"), h("p", {}, "Where the opponent puts their utility")),
+    filterBar(),
+    h("p", { class: "coverage" }, `${team.name}: ${plural(c.matches, "match")}, ${plural(c.maps, "map")}, ` +
+      `${plural(c.rounds, "round")}, ${c.first} to ${c.last}.`),
+    h("main", {}, mapCard(found), habitList(found)));
+  hideTip();
+  if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  history.replaceState(null, "", `#${new URLSearchParams(Object.entries(state).filter(([, v]) => v))}`);
+}
+
+function fail(error: unknown) {
+  console.error(error);
+  app.replaceChildren(h("header", {}, h("h1", {}, "SHIFT")),
+    h("p", { class: "note warn" }, "The data could not be loaded. Check the connection and reload the page."));
+}
+
+async function start() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  Object.assign(state, Object.fromEntries([...params].filter(([key]) => key in state)));
+  [index, maps] = await Promise.all([getJson<Index>("index.json"), getJson<Record<string, MapInfo>>("maps.json")]);
+  await openTeam(index.teams.some((t) => t.id === state.team) ? state.team : DEFAULT_TEAM);
+}
+start().catch(fail);
