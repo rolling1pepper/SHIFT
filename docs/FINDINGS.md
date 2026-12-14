@@ -86,6 +86,30 @@ Looser definition (at least one zone in common): after win 57% vs 49%; after los
 
   The raw number rises to 0.88 with all placeable abilities only because Toxic Screen is almost always repeated, which
   shows why the raw number should not be quoted as a personal trait. The adjusted one stays at 0.54–0.56 in every variant.
+- **The index in the product** (`pipeline/predictability.py`, run by `python -m pipeline export`; all placeable abilities,
+  82,460 transitions). Index = how much more often a player repeats a setup than all other players on the same ability and
+  map, pulled toward zero with a strength of 40 rounds. Claims come from the first 60% of each player's matches and are
+  scored on the rest; the strength is fitted inside the first 60%, and "others" are known only up to the first later match.
+  Pairs with >= 25 rounds in >= 3 earlier matches:
+
+  | Promised difference (mean) | Player-abilities | Later rounds | Happened |
+  |---|---|---|---|
+  | −13.7 points | 35 | 1,107 | −11.5 |
+  | −7.4 | 96 | 3,911 | −8.1 |
+  | −2.5 | 159 | 5,742 | −3.0 |
+  | +2.4 | 152 | 5,709 | +1.2 |
+  | +7.4 | 67 | 2,334 | +5.7 |
+  | +14.2 | 39 | 1,694 | +15.3 |
+
+  Of 211 differences of 5 points or more with >= 15 later rounds, 160 (76%) kept their direction. All 1,621 pairs: log-loss
+  0.590 with "like everybody else", 0.582 with the index, 0.636 with the player's own raw rate: raw rates do harm.
+- **Usual setup per player, ability and map** (most used exact set of zones, seen in >= 3 matches; pulled toward how often
+  other players use the same one, strength 10): 512 claims promised 52.4%, happened 50.5%. The plain count would have
+  promised 56.4%. No band of promises was off by more than 5 points.
+- **The five adaptation questions with the product definition** (difference from random order, 95% interval by series):
+  after a won round 47.5% vs 41.4% (+5.7 to +6.6 points); after a lost round 44.5% vs 42.4% (+1.7 to +2.6); after losing to a
+  hit on that site 37.4% vs 36.8% (−0.1 to +1.3: no clear reaction); after 2+ hits in a row 37.8% vs 34.9% (+2.0 to +3.8); back
+  to the first setup of the half after leaving it 15.6% vs 23.1% (−7.9 to −7.0: they drift, they do not return).
 - **Not stable:** a player's own lose-shift (r = 0.13) and hit-and-lost shift (r = 0.08). → do not promise
   "this player's logic of changes".
 - **Prediction test on later matches** (next round's setup): usual setup (frequency map) 43%; repeat last round 40%;

@@ -37,6 +37,24 @@ type Row = (number | string)[];
 export interface Team extends TeamEntry {
   players: Record<string, string>;
   utility: { contexts: Context[]; zone_fields: string[]; zones: Row[]; bin_fields: string[]; bins: Row[] };
+  predictability: { repeat: RepeatClaim[]; usual: UsualClaim[] };
+}
+
+/** Shares are 0-1; `index` is the difference from other players. See pipeline/predictability.py. */
+export interface RepeatClaim {
+  player: string; ability: string; rounds: number; matches: number; repeats: number; expected: number; index: number;
+  status: "held" | "not_held" | "no_claim" | "untested"; early: number | null; later: number | null; later_rounds: number;
+}
+export interface UsualClaim {
+  player: string; ability: string; map: string; zones: number[]; k: number; n: number; matches: number; promised: number;
+  early: number | null; later_k: number; later_n: number;
+}
+interface Band { claims: number; rounds: number; promised: number; happened: number }
+export interface League {
+  marked: number; min_matches: number; min_rounds: number; index_held: number; index_tested: number;
+  index_calibration: Band[]; usual_calibration: Band[];
+  usual_promised: number; usual_happened: number; usual_raw: number; usual_tested: number;
+  adaptation: Record<string, { observed: number; random: number; low: number; high: number; rounds: number }>;
 }
 
 export interface Filters {

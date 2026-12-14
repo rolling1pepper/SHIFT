@@ -4,9 +4,11 @@ import { iconKey, iconLabel, iconSvg } from "./icons";
 import { drawMap } from "./map";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots, usualSpot } from "./model";
-import type { Filters, Index, MapInfo, Phase, Side, Spot, Team } from "./model";
+import { predictScreen } from "./predict";
+import { percent, plural, title } from "./text";
+import type { Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
 
-interface State extends Filters { team: string; ability: string; view: "all" | "zones" | "grid" }
+interface State extends Filters { screen: "map" | "predict"; team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
 const LIST_LENGTH = 10;
@@ -25,11 +27,13 @@ document.body.append(tip);
 
 let index: Index;
 let maps: Record<string, MapInfo>;
+let league: League;
 let team: Team;
 let lastRequest = 0;
 let selectedZone: number | null = null;
 let tableOpen = false;
 const state: State = {
+  screen: "map",
   team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "all",
 };
 
@@ -39,9 +43,6 @@ async function getJson<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-const title = (text: string) => text.replace(/(^|[\s/-])\w/g, (c) => c.toUpperCase());
-const percent = (value: number) => `${Math.round(value * 100)}%`;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : word === "match" ? "es" : "s"}`;
 const playerName = (pid: string) => team.players[pid] ?? pid;
 const names = (s: Spot) => s.players.map(playerName).join(", ");
 const zoneName = (zone: number) => maps[state.map]!.zones[zone]![0];
@@ -59,6 +60,8 @@ const mapOptions = () => tally(team.utility.contexts.map((c) => [c.map, c.rounds
 
 /** Replace choices the current team, map and side do not have. Runs on every render, so no filter can go stale. */
 function repair() {
+  if (state.screen !== "predict") state.screen = "map";
+  else Object.assign(state, { side: "def", patch: "", comp: "" }); // the index covers defense only, over all patches
   const played = mapOptions().map(([map]) => map);
   if (!played.includes(state.map)) state.map = played[0]!;
   if (!SIDES.some(([id]) => id === state.side)) state.side = "def";
@@ -117,15 +120,17 @@ function filterBar() {
   const comps = tally(here.map((c) => [compKey(c.comp), c.rounds]));
   const players = tally(here.flatMap((c) => c.players.map(([pid, , n]): [string, number] => [pid, n])));
   const teams = [...index.teams].sort((a, b) => a.name.localeCompare(b.name));
-  return h("div", { class: "filters" },
-    select("Opponent", state.team, teams.map((t) => [t.id, `${t.name} (${plural(t.coverage.matches, "match")})`]),
-      (id) => void openTeam(id).catch(fail)),
-    select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map })),
+  const opponent = select("Opponent", state.team, teams.map((t) => [t.id, `${t.name} (${plural(t.coverage.matches, "match")})`]),
+      (id) => void openTeam(id).catch(fail));
+  const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map }));
+  const player = select("Player", state.player, [["", "All players"],
+    ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player }));
+  if (state.screen === "predict") return h("div", { class: "filters" }, opponent, map, player);
+  return h("div", { class: "filters" }, opponent, map,
     segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
     segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
     h("span", { class: "break" }),
-    select("Player", state.player, [["", "All players"],
-      ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player })),
+    player,
     select("Patch", state.patch, [["", "All patches"],
       ...patches.map(([patch, n]): [string, string] => [patch, withRounds(patch, n)])], (patch) => set({ patch })),
     select("Composition", state.comp, [["", "All compositions"],
@@ -296,14 +301,19 @@ function hideTip() { tip.hidden = true; }
 function render() {
   const focused = document.activeElement?.getAttribute("data-key");
   repair();
-  const found = spots(team, state, index.abilities);
+  const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
   const c = team.coverage;
   app.replaceChildren(
-    h("header", {}, h("h1", {}, "SHIFT"), h("p", {}, "Where the opponent puts their utility")),
+    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["map", "Utility map"], ["predict", "Predictability"]] as const).map(([id, text]) => h("button", {
+      type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false", onclick: () => set({ screen: id }),
+    }, text)))),
     filterBar(),
     h("p", { class: "coverage" }, `${team.name}: ${plural(c.matches, "match")}, ${plural(c.maps, "map")}, ` +
       `${plural(c.rounds, "round")}, ${c.first} to ${c.last}.`),
-    h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)));
+    state.screen === "predict" ? predictScreen({
+      index, league, team, map: state.map, info: maps[state.map]!, player: state.player,
+      onOpen: (c) => set({ screen: "map", view: "zones", side: "def", phase: "setup", ability: c.ability, player: c.player }, c.zones[0]),
+    }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)));
   hideTip();
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
   history.replaceState(null, "", `#${new URLSearchParams(Object.entries(state).filter(([, v]) => v))}`);
@@ -318,7 +328,8 @@ function fail(error: unknown) {
 async function start() {
   const params = new URLSearchParams(location.hash.slice(1));
   Object.assign(state, Object.fromEntries([...params].filter(([key]) => key in state)));
-  [index, maps] = await Promise.all([getJson<Index>("index.json"), getJson<Record<string, MapInfo>>("maps.json")]);
+  [index, maps, league] = await Promise.all([getJson<Index>("index.json"), getJson<Record<string, MapInfo>>("maps.json"),
+    getJson<League>("league.json")]);
   await openTeam(index.teams.some((t) => t.id === state.team) ? state.team : DEFAULT_TEAM);
 }
 start().catch(fail);

@@ -7,6 +7,7 @@ from pathlib import Path
 from .abilities import ABILITIES, FUNCTIONS, PLACEMENTS
 from .config import BIN_CM, PHASES
 from .floor import floor_plan
+from .predictability import build as build_predictability
 from .utility import coverage, team_utility, unknown_abilities
 from .zones import plants_by_map
 
@@ -26,7 +27,18 @@ SCHEMAS = {
     "team": {**_TEAM, "players": {IDS: None}, "utility": {
         "contexts": {"map": None, "side": None, "patch": None, "comp": None, "rounds": None, "matches": None,
                      "players": None},
-        "zone_fields": None, "zones": None, "bin_fields": None, "bins": None}},
+        "zone_fields": None, "zones": None, "bin_fields": None, "bins": None},
+        "predictability": {
+            "repeat": dict.fromkeys(("player", "ability", "rounds", "matches", "repeats", "expected", "index", "status",
+                                     "early", "later", "later_rounds")),
+            "usual": dict.fromkeys(("player", "ability", "map", "zones", "k", "n", "matches", "promised", "early",
+                                    "later_k", "later_n"))}},
+    "league": {
+        **dict.fromkeys(("transitions", "marked", "min_matches", "min_rounds", "alpha", "usual_alpha", "index_held",
+                         "index_tested", "usual_promised", "usual_happened", "usual_raw", "usual_tested")),
+        **dict.fromkeys(("index_calibration", "usual_calibration"),
+                        dict.fromkeys(("claims", "rounds", "promised", "happened"))),
+        "adaptation": {IDS: dict.fromkeys(("observed", "random", "low", "high", "rounds"))}},
 }
 
 
@@ -61,6 +73,8 @@ def export(dataset, zones, out_dir, log=print):
         "zones": [[name, round(x), round(y)] for name, (x, y) in zip(z.names, z.points)],
         "sites": {s: [round(v) for v in c] for s, c in z.sites.items()},
         **floor_plan(z, dataset.floor[m], dataset.map_matches[m], plants[m])} for m, z in zones.items()}, "maps")
+    claims, league = build_predictability(dataset.rounds, zones)
+    _write(out_dir / "league.json", league, "league")
     by_team = defaultdict(list)
     for r in dataset.rounds:
         by_team[r["att"]].append(r)
@@ -71,7 +85,8 @@ def export(dataset, zones, out_dir, log=print):
         utility = team_utility(rounds, team, zones, dataset.patches)
         pids = {p[0] for c in utility["contexts"] for p in c["players"]}
         _write(out_dir / "teams" / f"{team}.json",
-               {**entry, "players": {p: dataset.players.get(p, p) for p in sorted(pids)}, "utility": utility}, "team")
+               {**entry, "players": {p: dataset.players.get(p, p) for p in sorted(pids)}, "utility": utility,
+                "predictability": {k: [c for c in rows if c["player"] in pids] for k, rows in claims.items()}}, "team")
         index.append(entry)
     _write(out_dir / "index.json", {"teams": index, "abilities": ABILITIES, "placements": PLACEMENTS,
                                     "functions": FUNCTIONS, "phases": PHASES, "bin_cm": BIN_CM,

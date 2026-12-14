@@ -11,6 +11,7 @@ const context = (patch: string, agent: string, pid: string, rounds: number, matc
 
 const team: Team = {
   id: "T", name: "T", coverage: { matches: 4, maps: 4, rounds: 35, first: "", last: "" }, players: { p1: "One", p2: "Two" },
+  predictability: { repeat: [], usual: [] },
   utility: {
     contexts: [context("1", "cypher", "p1", 10, 1), context("2", "cypher", "p2", 20, 2), context("2", "killjoy", "p1", 5, 1)],
     zone_fields: ["context", "player", "ability", "zone", "rounds", "rounds_setup", "matches", "matches_setup"],

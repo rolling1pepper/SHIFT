@@ -41,6 +41,10 @@ share of rounds); a click opens one ability by zone, and a 3 m grid shows finer 
 numbers are always "k of n rounds" with the number of matches. The floor plans are our own:
 `pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. Spots seen in fewer than 3 matches are left out of the list of habits.
 
+The second screen is the predictability index: which defenders repeat their setups more or less often than others on the same
+ability and map, each player's usual setup with the chance to see it again, and how often such claims came true on later
+matches. Method and numbers: `docs/FINDINGS.md`, section 4.
+
 ## Reproduce the research
 See `analysis/README.md`. Short version:
 ```
