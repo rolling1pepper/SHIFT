@@ -12,8 +12,8 @@ function   trap       triggers by itself on an enemy
            None       none of these (written as "-" below)
 When an ability does several things, its main use in play decides.
 
-Positions in the feed are always the caster's. For `throw_origin` abilities that is where the device was thrown from, not
-where it lies: the app must say so.
+Positions in the feed are always the caster's. For `throw_origin` abilities the device can be somewhere else: the app must
+show their `position_note`.
 """
 
 PLACEMENTS = ("placeable", "thrown", "self")
@@ -54,8 +54,13 @@ _TABLE = {
     "yoru": "fakeout:thrown:flash blindside:thrown:flash gatecrash:thrown:- dimensional-drift:self:-",
 }
 
-# Placeable, but thrown into position: the recorded point is the throw, not the device.
-THROW_ORIGIN = {"chokehold", "nanoswarm", "razorvine"}
+# Placeables whose recorded point is not where the device is, with the note shown in the app.
+_THROWN = "Thrown into position: the map shows where the player stood, not where it landed."
+POSITION_NOTES = {
+    **dict.fromkeys(("chokehold", "cyber-cage", "nanoswarm", "poison-cloud", "razorvine"), _THROWN),
+    "toxic-screen": "The map shows where the line of emitters starts, not the whole wall.",
+    "arc-rose": "Can be placed through a wall: the device may be on the other side of it.",
+}
 
 ABILITIES = {}
 for _agent, _items in _TABLE.items():
@@ -63,7 +68,7 @@ for _agent, _items in _TABLE.items():
         _id, _placement, _function = _item.split(":")
         ABILITIES[_id] = {"agent": _agent, "label": " ".join(w.capitalize() for w in _id.split("-")),
                           "placement": _placement, "function": None if _function == "-" else _function,
-                          "throw_origin": _id in THROW_ORIGIN}
+                          "throw_origin": _id in POSITION_NOTES, "position_note": POSITION_NOTES.get(_id)}
 
 
 def is_placeable(ability):

@@ -93,8 +93,9 @@ Looser definition (at least one zone in common): after win 57% vs 49%; after los
 - **League insight for the pitch:** within a half, defenders barely re-arrange placeable utility after your hits (after
   two hits in a row they keep it slightly more often than random order). Only "win-stay" is visible.
 - The tables above (transitions, win/loss, prediction) use the first study's 11 abilities and raw callout zones.
-- Caveats: zones are coarse (callout points); positions are the caster's. For Chokehold, Nanoswarm and Razorvine this is
-  the throw point, not where the device lies. Placeables only —
+- Caveats: zones are coarse (callout points); positions are the caster's. For Chokehold, Nanoswarm, Razorvine, Cyber Cage
+  and Poison Cloud this is the throw point, not where the device lies; for Toxic Screen it is the start of the line of
+  emitters; an Arc Rose may be on the other side of a wall. Placeables only —
   people's positions and rotations were not measured here.
 
 ## 5. Operator — player level

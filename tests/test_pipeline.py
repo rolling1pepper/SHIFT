@@ -99,7 +99,10 @@ def test_ability_table():
     traps = {a for a, v in ABILITIES.items() if v["function"] == "trap"}
     assert traps == {"trapwire", "alarmbot", "trademark", "sonic-sensor", "shear", "turret", "chokehold"}
     assert all(is_placeable(a) for a in traps)
-    assert {a for a, v in ABILITIES.items() if v["throw_origin"]} == {"chokehold", "nanoswarm", "razorvine"}
+    flagged = {a for a, v in ABILITIES.items() if v["throw_origin"]}
+    assert flagged == {"chokehold", "nanoswarm", "razorvine", "cyber-cage", "poison-cloud", "toxic-screen", "arc-rose"}
+    assert flagged == {a for a, v in ABILITIES.items() if v["position_note"]}
+    assert all(is_placeable(a) for a in flagged)
 
 
 def feed(game_id):

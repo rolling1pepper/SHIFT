@@ -18,7 +18,7 @@ _TEAM = {"id": None, "name": None, "coverage": _COVERAGE}
 SCHEMAS = {
     "maps": {IDS: {"zones": None, "sites": {IDS: None}}},
     "index": {"teams": _TEAM, "abilities": {IDS: {"agent": None, "label": None, "placement": None, "function": None,
-                                                  "throw_origin": None}},
+                                                  "throw_origin": None, "position_note": None}},
               "placements": None, "functions": None, "phases": None, "bin_cm": None, "coverage": _COVERAGE},
     "team": {**_TEAM, "players": {IDS: None}, "utility": {
         "contexts": {"map": None, "side": None, "patch": None, "comp": None, "rounds": None, "players": None},
