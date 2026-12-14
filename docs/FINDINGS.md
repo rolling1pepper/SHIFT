@@ -1,0 +1,162 @@
+# Findings — what the data supports (and what it doesn't)
+
+All numbers come from the hackathon GRID data (857 VALORANT series: VCT Americas 2025 = 106, Masters 2025 = 24,
+Game Changers 2025 = 418, Game Changers 2026 = 309).
+After excluding invalid sessions: 1,983 games, 40,673 rounds extracted, 40,635 usable (known sides and buy-phase end). Scripts are in `analysis/`
+(see `analysis/README.md`). Measured Dec 14, 2026.
+
+> **Validity filter applied.** All numbers below exclude GRID sessions with `session_valid = False` (98 of 2,081 VALORANT
+> game rows, 39 series, about 1,950 rounds). No Cloud9 game is affected. Compared with the first, unfiltered run the
+> main conclusions hold. Two claims are weaker after a stricter check with random splits: the predictability index as a
+> *personal* trait (§4: r = 0.80 raw, 0.56 adjusted) and Op kills per Op round (§5: not stable enough).
+
+**Method used everywhere:** split each team's (or player's) matches chronologically by series (~60% earlier → learn,
+~40% later → check). "Stable personal trait" = split-half reliability: correlate a player's metric over his
+odd-numbered vs even-numbered matches. Baselines: the team's own frequency, a shuffled order of rounds, or another
+player's spots.
+
+---
+
+## 1. Raw "k of n" numbers are inflated (the headline for our proof layer)
+
+`analysis/tells.py`. Patterns of the form "early utility X → they hit site Y" were mined on earlier matches and checked
+on later ones (288 team-map groups, 5,498 later rounds):
+
+| | Claimed on earlier matches | Happened on later matches | Baseline for that site |
+|---|---|---|---|
+| Naive (support >= 4 rounds) | 86% | 64% | 48% |
+| Support >= 12 rounds | 80% | 59% | 48% |
+| Stricter (seen in >= 3 matches) + Bayesian shrinkage (alpha = 6) | **67%** | **65%** | 48% |
+
+The selection effect ("winner's curse") inflates any tool that picks the most striking patterns out of many.
+Shrinkage + a min-matches rule makes the claim honest. **Every competitor shows raw k/n.**
+
+## 2. Attack tells — WORKS, modestly
+
+Early attacker utility (first 20 s and >= 10 s before the plant) vs. the site they plant on:
+- Real signal: when a tell fires, the predicted site happens 65% vs 48% baseline.
+- Accuracy over all later rounds: 45.9% (team's own site preference) → 50.5–51.5% with tells. Log-loss 0.885 → 0.863
+  (stricter rule; the naive rule only reaches 0.878).
+- Fires in 31–40% of rounds.
+- League-wide check (train before 2026-03-01, test after): majority site 47.3% → utility model 61.6% (7,248 rounds).
+- Sample sizes are small: attack rounds with a plant per team-map: median 18, p90 58; only 106 of 1,085 team-map
+  combos have >= 60.
+- Rounds with a plant = 68% (only these are labelled; for the rest the site is inferred from positions).
+
+## 3. Defensive tells (placeables → where defenders stack) — NO SIGNAL, do not build
+
+Buy-phase / first-5-s defender utility vs. stack at 30 s: 62% realised vs 59% baseline; log-loss gets worse
+(0.963 → 0.974–1.012). League-wide: 65.9% majority vs 64.6% model. Caveat: crude stack label (defenders within 25 m of
+a site centre).
+
+## 4. SHIFT — defensive setups between rounds
+
+`analysis/shift_setups.py`. Placeable defensive utility (trapwire, spycam, cyber-cage, turret, alarmbot, nanoswarm,
+trademark, sonic-sensor, razorvine, shear, poison-cloud) cast in the buy phase or first 5 s, mapped to callout zones.
+67,961 consecutive-round transitions; per player-map median 25 (558 player-maps >= 40, 220 >= 80).
+
+"Same setup as previous round" (exact same set of callout zones) vs the same rounds in random order:
+
+| Condition | Observed | Random order |
+|---|---|---|
+| All consecutive defense rounds | 38% | 33% |
+| After defenders **won** | 40% | 33% |
+| After defenders **lost** | 35% | 33% |
+| After attackers hit THIS site and defense lost | 29% | 29% |
+| After 2+ hits in a row on this site | 30% | 27% |
+| Returns to the half's first setup after a change | 7,283 | 9,851 |
+
+Looser definition (at least one zone in common): after win 57% vs 49%; after loss 50% vs 48%.
+
+- **Stable trait:** how often a player repeats his setup — split-half **r = 0.80** raw (0.66 with the loose definition),
+  328 player-abilities. **Part of this is the ability, not the player:** setups repeat in 60% of rounds for Viper's poison
+  cloud, 45% turret, 43% spycam, but only 24% nanoswarm and 19% trapwire. After subtracting what other players do with the
+  same ability on the same map, **r = 0.56** (300 random splits by match, 5–95%: 0.50–0.61; 329 player-abilities); within
+  single abilities 0.42–0.65. `analysis/robustness.py`.
+  → The predictability index stays the core metric, but **always compare with the same ability and map**, and quote 0.56
+  for "personal trait".
+- **Not stable:** a player's own lose-shift (r = 0.13) and hit-and-lost shift (r = 0.08). → do not promise
+  "this player's logic of changes".
+- **Prediction test on later matches** (next round's setup): usual setup (frequency map) 43%; repeat last round 40%;
+  "repeat or usual by his win/loss habit" 43%. Round-to-round info adds nothing over frequency for prediction.
+- **League insight for the pitch:** within a half, defenders barely re-arrange placeable utility after your hits (after
+  two hits in a row they keep it slightly more often than random order). Only "win-stay" is visible.
+- Caveats: zones are coarse (callout points); caster position, not landing (turret/nanoswarm thrown); placeables only —
+  people's positions and rotations were not measured here.
+
+## 5. Operator — player level
+
+`analysis/op_profile.py`, `analysis/op_stability.py`, `analysis/op_spots.py`.
+- 442 players started >= 1 round with an Operator; 140 have >= 20 Op rounds, 65 >= 50, 27 >= 100. Op kills per player:
+  median 6, p90 50. At least one Op bought (either team) in 26% of rounds. Outlaw is common too (GC 2026: 1,795
+  Outlaw kills vs 3,340 Op kills) — include it.
+
+Reliability across matches. One alternating split is noisy with 67–120 players, so the median over 300 random splits by
+match is the number to use (`analysis/robustness.py`):
+
+| Metric | Players | Alternating split | Median of random splits [5–95%] | Use in product |
+|---|---|---|---|---|
+| **Who buys the Op** (share of own rounds) | 740 | 0.81 | **0.80** [0.78, 0.82] | yes |
+| Time of first Op kill | 67 | 0.27 | 0.32 [0.17, 0.45] | borderline, show with a caveat |
+| Movement between 15 s and 35 s | 73–76 | 0.21 | 0.32 [0.18, 0.43] | borderline, show with a caveat |
+| Op kills per Op round | 114–120 | 0.30 | 0.22 [0.10, 0.33] | no, below the 0.3 threshold (alternating split was 0.41 unfiltered) |
+
+Weak (alternating split only): takes the round's first duel 0.19, Op lost without a kill 0.17.
+
+Not stable / no signal — **do not build**:
+- stays within 3 m after an Op kill (re-peek): r = 0.10, p = 0.40 (75 players, 5,106 kills; 18% stay overall)
+- dies after an enemy flash cast within 3 s / 30 m: 6% of Op deaths vs 8% of other deaths; r = −0.08
+- death distance: r = 0.07
+- "his usual spot" predicts later rounds barely better than another sniper's spots: defense 15–25 s, 12 m radius:
+  24% vs 22%; 8 m: 11% vs 9%. Positions are reliable (median ~1 m from precise supplement positions), so snipers
+  really do move a lot / play map-standard spots. Show the blueprint heatmap with a league comparison and an honest note.
+
+## 6. Operator — team level ("how does the Op change the team?")
+
+`analysis/team_op.py`. Full-buy rounds only (all 5 players with rifle-class weapons), same team + map + side, with vs
+without an Operator. 38,452 full-buy team-rounds (9,471 with Op). Groups with >= 10 of each: 182 (defense 162, attack
+20); Op rounds per group median 17.
+
+Typical effect (Op minus rifle-only, averaged within groups, 95% bootstrap CI):
+
+| Side | Metric | Without Op | Effect with Op |
+|---|---|---|---|
+| Defense | first contact (s) | 29.9 | −1.8 [−2.9, −0.8] |
+| Defense | opening duel won | 59% | +5 pp [+2, +7] |
+| Defense | max players on one site at 30 s | 2.04 | +0.03 (none) |
+| Defense | share away from sites at 20 s | 33% | −2 pp |
+| Defense | round won | 59% | +2 pp (CI includes 0) |
+| Attack | plant time (s) | 55.8 | +6.9 [+2.3, +11.1] |
+| Attack | share away from sites at 20 s | 72% | +12 pp [+7, +18] |
+| Attack | max players on one site at 30 s | 1.43 | −0.41 [−0.64, −0.21] |
+| Attack | opening duel won | 51% | +8 pp [+2, +13] |
+
+With a looser threshold (>= 5 of each: 372 defense, 110 attack groups) both hold: attack plant +6.1 s [+3.9, +8.3],
++8 pp away from sites [+6, +11], −0.39 players stacked [−0.54, −0.24], +6 pp opening duels [+1, +10], attackers
++1.1 m more spread; defense first contact −1.6 s [−2.4, −0.7], opening duels +4 pp [+2, +6], round win −1 pp (CI includes 0).
+
+**Conclusion: the Operator changes tempo, not formation.** Team-specific effects are mostly noise. Defense: 3–13% of
+groups significant (5% expected by chance), and team effects on earlier vs later matches have r ≈ 0, **except first-contact
+timing (r = 0.32, p < 0.01, 86 groups)**. "Formation most boosted by the Op" repeats in 34% (33/98, worse than a coin flip);
+teammates' zones change in 7% of player-maps (46/696, near chance), the Op player's own zone in 12% (18/149).
+Attack: more groups than expected are significant for plant time (6 of 20) and share away from sites (3 of 20), but only
+9 groups or fewer can be checked on later matches. Too few to claim team-specific attack effects.
+
+## 7. Data quality checks
+
+- Event-snapshot positions vs precise supplement positions: median 0.9 m, p75 2.7 m, p90 4.3 m (series 2934509,
+  850 casts; `analysis/position_check.py`).
+- Position samples after an Op kill: median gap 1.2 s, p90 6.5 s.
+- VCT Americas 2025 positions are 1 Hz (others ~5 Hz).
+- Callout points (valorant-api.com) share GRID's coordinate system: plants nearest to a "Site" callout — Bind 99%,
+  Summit 96% (48 plants only), Haven 93%, Icebox 90%, Fracture 83%, Lotus 69%, Abyss 68%, Corrode 63%, Ascent 54%,
+  Split 50%, Breeze 49%; Pearl 9% and Sunset 8% (nearest are "A Main"/"B Market" etc.; the
+  superRegion letter is still right). `analysis/callouts_check.py`.
+- Plant clusters per map: 95th-percentile spread 9–12 m.
+
+## 8. Cloud9 data available (for the required Cloud9 insight)
+
+28 series with Cloud9: 19 VCT Americas 2025 (main roster) and 9 Game Changers 2026 (Cloud9 GC, 21 valid maps: Lotus 7,
+Haven 4, Summit 3, Pearl 2, Split 2, Sunset 1, Abyss 1, Ascent 1; last map 2026-09-03). Small samples — every Cloud9
+insight must show n. Cloud9 released its GC roster (Nov 19, 2026) and exited VALORANT (Dec 4, 2026), so frame the
+insight as self-scouting of Cloud9's recorded matches and position the tool for any team.

@@ -1,0 +1,38 @@
+# SHIFT — honest VALORANT scouting
+
+SHIFT tells a coach how readable an opponent is — where their defensive utility will be, what their early attack
+utility gives away, and how their Operator changes their tempo — and only shows conclusions that held up on matches the
+model had not seen.
+
+Entry to **Sky's The Limit 2026 — Cloud9 x JetBrains Hackathon**, Category 1 (VALORANT / Game Changers).
+Built in PyCharm. Status: research done (`docs/FINDINGS.md`), product in development.
+
+## Setup
+1. Clone the hackathon data **next to** this repo (never inside it, never commit it):
+   ```
+   hackathon/
+   ├── stl-hackathon-2026-grid-starter/   ← data (licensed, not in this repo)
+   └── shift/                             ← this repo
+   ```
+   `git clone https://github.com/cloud9esports/stl-hackathon-2026-grid-starter.git`
+2. Python 3.11+: `pip install -r requirements.txt`
+3. Optional: set `STL_DATA_DIR` if the data lives elsewhere (see `.env.example`).
+
+## Reproduce the research
+See `analysis/README.md`. Short version:
+```
+python analysis/extract_rounds.py --out derived/rounds
+python analysis/extract_buys.py   --out derived/buys.json
+python analysis/fetch_callouts.py --out derived/maps.json
+python analysis/tells.py derived/rounds
+python analysis/shift_setups.py derived/rounds derived/maps.json
+```
+Everything in `derived/` is built from licensed data and is git-ignored.
+
+## Data and credits
+- Match data: GRID / Riot Games via the hackathon data repository (proprietary, hackathon-only license; not included).
+- Map callouts: community API valorant-api.com.
+- SHIFT is not endorsed by Riot Games, Cloud9, GRID or JetBrains. VALORANT is a trademark of Riot Games, Inc.
+
+## License
+Code: MIT (see `LICENSE`). The data is not covered and not included.

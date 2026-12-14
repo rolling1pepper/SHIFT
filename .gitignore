@@ -1,0 +1,43 @@
+# Sky's The Limit 2026 hackathon data: licensed, must not be committed
+stl-hackathon-2026-grid-starter*/
+*.zst
+*.jsonl
+# Decompressed copies or extracts built from the data
+*.parquet
+*.sqlite
+*.duckdb
+derived/
+data/
+*.csv
+
+# Secrets and API reports
+.env
+.env.*
+!.env.example
+grid_report*.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Web
+node_modules/
+dist/
+
+# JetBrains: commit .idea/ as hackathon evidence, but not personal files
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/dataSources*
+.idea/httpRequests/
+
+# Local working notes
+docs/HACKATHON.md
+docs/PROJECT.md
+docs/COMPETITORS.md
+docs/PROJECT_RU.md
