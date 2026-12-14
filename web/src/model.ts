@@ -38,6 +38,13 @@ export interface Team extends TeamEntry {
   players: Record<string, string>;
   utility: { contexts: Context[]; zone_fields: string[]; zones: Row[]; bin_fields: string[]; bins: Row[] };
   predictability: { repeat: RepeatClaim[]; usual: UsualClaim[] };
+  tells: { cues: TellCue[]; sites: { map: string; plants: Record<string, number>; matches: number }[] };
+}
+
+/** An ability used early from a zone, and the site where the spike goes down after it. See pipeline/tells.py. */
+export interface CommonCue { ability: string; zone: number; site: string; chance: number; usual: number; k: number; n: number }
+export interface TellCue extends CommonCue {
+  map: string; others: number; matches: number; early: number | null; later_k: number; later_n: number;
 }
 
 /** Shares are 0-1; `index` is the difference from other players. See pipeline/predictability.py. */
@@ -49,11 +56,15 @@ export interface UsualClaim {
   player: string; ability: string; map: string; zones: number[]; k: number; n: number; matches: number; promised: number;
   early: number | null; later_k: number; later_n: number;
 }
-interface Band { claims: number; rounds: number; promised: number; happened: number }
+export interface Band { claims: number; rounds: number; promised: number; happened: number }
 export interface League {
   marked: number; min_matches: number; min_rounds: number; index_held: number; index_tested: number;
   index_calibration: Band[]; usual_calibration: Band[];
   usual_promised: number; usual_happened: number; usual_raw: number; usual_tested: number;
+  tells: {
+    tested: number; promised: number; happened: number; usual: number; calibration: Band[];
+    common: Record<string, CommonCue[]>; trust: Record<string, Record<string, { right: number; rounds: number }>>;
+  };
   adaptation: Record<string, { observed: number; random: number; low: number; high: number; rounds: number }>;
 }
 

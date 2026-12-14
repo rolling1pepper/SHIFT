@@ -102,6 +102,15 @@ main.predict { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
 .stack { display: grid; gap: 16px; min-width: 0; }
 h3 { font-size: 14px; margin: 8px 0 0; }
 .claims { list-style: none; margin: 0; padding: 0; }
+.cues { list-style: none; margin: 0; padding: 0; }
+.cues li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; padding: 9px 0; }
+.cues .icon-box { color: var(--accent); margin: 2px 0 0; }
+.good { color: var(--accent); }
+.marked { position: relative; }
+.bar b { position: absolute; top: -3px; width: 2px; height: 10px; background: var(--ink); }
+.sites { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; }
+.sites strong { font-size: 18px; }
+.sites .bar { display: block; margin: 4px 0; }
 .claims li {
   display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(90px, 1fr) 120px; gap: 2px 12px; align-items: center;
   padding: 10px 0; border-bottom: 1px solid var(--line);
@@ -138,7 +147,11 @@ tr.selected td { font-weight: 650; }
 .tip[hidden] { display: none; }
 .tip span { color: var(--ink-2); }
 
-@media (max-width: 980px) { main, main.predict { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 980px) {
+  main, main.predict { grid-template-columns: minmax(0, 1fr); }
+  .stack { display: contents; }
+  .later { order: 1; }
+}
 @media (max-width: 560px) {
   #app { padding: 12px 12px 32px; }
   .filters .field, .map-controls, .map-controls .field { width: 100%; }

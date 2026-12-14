@@ -5,10 +5,11 @@ import { drawMap } from "./map";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, gridCells, matchingContexts, share, shareStep, spots, usualSpot } from "./model";
 import { predictScreen } from "./predict";
+import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
 import type { Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
 
-interface State extends Filters { screen: "map" | "predict"; team: string; ability: string; view: "all" | "zones" | "grid" }
+interface State extends Filters { screen: "map" | "predict" | "tells"; team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
 const LIST_LENGTH = 10;
@@ -60,7 +61,8 @@ const mapOptions = () => tally(team.utility.contexts.map((c) => [c.map, c.rounds
 
 /** Replace choices the current team, map and side do not have. Runs on every render, so no filter can go stale. */
 function repair() {
-  if (state.screen !== "predict") state.screen = "map";
+  if (state.screen === "tells") Object.assign(state, { side: "att", player: "", patch: "", comp: "" });
+  else if (state.screen !== "predict") state.screen = "map";
   else Object.assign(state, { side: "def", patch: "", comp: "" }); // the index covers defense only, over all patches
   const played = mapOptions().map(([map]) => map);
   if (!played.includes(state.map)) state.map = played[0]!;
@@ -125,6 +127,7 @@ function filterBar() {
   const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map }));
   const player = select("Player", state.player, [["", "All players"],
     ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player }));
+  if (state.screen === "tells") return h("div", { class: "filters" }, opponent, map);
   if (state.screen === "predict") return h("div", { class: "filters" }, opponent, map, player);
   return h("div", { class: "filters" }, opponent, map,
     segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
@@ -304,7 +307,7 @@ function render() {
   const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
   const c = team.coverage;
   app.replaceChildren(
-    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["map", "Utility map"], ["predict", "Predictability"]] as const).map(([id, text]) => h("button", {
+    h("header", {}, h("h1", {}, "SHIFT"), h("nav", {}, ...([["map", "Utility map"], ["predict", "Predictability"], ["tells", "Attack tells"]] as const).map(([id, text]) => h("button", {
       type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false", onclick: () => set({ screen: id }),
     }, text)))),
     filterBar(),
@@ -313,6 +316,8 @@ function render() {
     state.screen === "predict" ? predictScreen({
       index, league, team, map: state.map, info: maps[state.map]!, player: state.player,
       onOpen: (c) => set({ screen: "map", view: "zones", side: "def", phase: "setup", ability: c.ability, player: c.player }, c.zones[0]),
+    }) : state.screen === "tells" ? tellsScreen({
+      index, league, team, map: state.map, info: maps[state.map]!, compact: innerWidth <= 560, showTip, hideTip,
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)));
   hideTip();
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });

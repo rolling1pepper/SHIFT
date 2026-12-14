@@ -1,5 +1,6 @@
 /** Second screen: how predictable each defender is, what to expect from them, and how often such claims came true. */
-import { h, s } from "./dom";
+import { calibrationChart } from "./chart";
+import { h } from "./dom";
 import { iconKey, iconSvg } from "./icons";
 import type { Index, League, MapInfo, RepeatClaim, Team, UsualClaim } from "./model";
 import { percent, plural, points, title } from "./text";
@@ -107,7 +108,7 @@ const QUESTIONS: [string, string, string][] = [
 ];
 
 function adaptationCard(league: League) {
-  return h("section", { class: "card" },
+  return h("section", { class: "card later" },
     h("h2", {}, "How defenders adapt between rounds"),
     h("p", { class: "muted" }, "All teams together. Share of rounds with the same setup, against the same setups in random order. " +
       "We checked single players too: their reactions were not stable, so there is no personal version."),
@@ -123,27 +124,11 @@ function adaptationCard(league: League) {
 }
 
 function calibrationCard(league: League) {
-  const size = 300, pad = 34;
-  const at = (v: number) => pad + v * (size - 2 * pad);
-  const bands = league.usual_calibration;
-  const most = Math.max(...bands.map((b) => b.rounds));
-  const ticks = [0, 0.25, 0.5, 0.75, 1];
-  const chart = s("svg", { viewBox: `0 0 ${size} ${size}`, class: "calibration", role: "img",
-    "aria-label": `Promised against happened: ${bands.map((b) => `${percent(b.promised)} promised, ${percent(b.happened)} happened`).join("; ")}` },
-  ...ticks.flatMap((v) => [
-    s("path", { class: "gridline", d: `M${at(0)} ${at(1 - v)}H${at(1)}` }),
-    s("text", { x: at(v), y: size - 16, "text-anchor": "middle" }, percent(v)),
-    s("text", { x: pad - 6, y: at(1 - v) + 4, "text-anchor": "end" }, percent(v))]),
-  s("path", { class: "ideal", d: `M${at(0)} ${at(1)}L${at(1)} ${at(0)}` }),
-  ...bands.map((b) => s("circle", { cx: at(b.promised), cy: at(1 - b.happened), r: 4 + 5 * Math.sqrt(b.rounds / most) },
-    s("title", {}, `Promised ${percent(b.promised)}, happened ${percent(b.happened)}: ${plural(b.claims, "claim")}, ${plural(b.rounds, "round")}`))),
-  s("text", { x: size / 2, y: size - 2, "text-anchor": "middle" }, "Promised"),
-  s("text", { x: at(0), y: 14 }, "Happened"));
-  return h("section", { class: "card" },
+  return h("section", { class: "card later" },
     h("h2", {}, "Promised and what happened"),
     h("p", { class: "muted" }, `We made ${league.usual_tested} “usual setup” claims from earlier matches and counted later ones. ` +
       "On the dashed line, promises come true exactly as often as we say."),
-    chart,
+    calibrationChart(league.usual_calibration),
     h("p", {}, `On average we promised ${percent(league.usual_promised)} and it happened in ${percent(league.usual_happened)} of rounds. ` +
       `A plain count would have promised ${percent(league.usual_raw)}.`));
 }

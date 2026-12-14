@@ -11,7 +11,7 @@ const FAR = 50_000; // cm: zone shapes are cut by the floor outline, not by a ra
 
 export interface ZoneValue { share: number; lines: string[] }
 /** One habit drawn on the overview: an icon with a ring that fills up with the share of rounds. */
-export interface Marker { key: string; icon: string; at: Point; share: number; lines: string[]; onPick: () => void }
+export interface Marker { key: string; icon: string; at: Point; share: number; text?: string; lines: string[]; onPick: () => void }
 export interface MapOptions {
   info: MapInfo;
   label: string;
@@ -127,7 +127,7 @@ export function drawMap(o: MapOptions): SVGElement {
     s("circle", { r: radius, class: "disc" }),
     s("circle", { r: radius, class: "ring", transform: "rotate(-90)", "stroke-dasharray": `${m.share * around} ${around}` }),
     iconPath(m.icon, radius),
-    s("text", { y: radius + (o.compact ? 20 : 14) }, `${Math.round(m.share * 100)}%`));
+    s("text", { y: radius + (o.compact ? 20 : 14) }, m.text ?? `${Math.round(m.share * 100)}%`));
     marks.append(node);
   });
   const box = [spanX, spanY].map((span) => (span * scale + 2 * PAD).toFixed(0));

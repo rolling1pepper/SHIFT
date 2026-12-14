@@ -45,6 +45,9 @@ The second screen is the predictability index: which defenders repeat their setu
 ability and map, each player's usual setup with the chance to see it again, and how often such claims came true on later
 matches. Method and numbers: `docs/FINDINGS.md`, section 4.
 
+The third screen is attack tells: which site a team's early utility points to, weighed against what all other teams do after
+the same cue. Over 1,428 cues we promised 68% and it happened in 68% of later rounds; the usual split gives 45%.
+
 ## Reproduce the research
 See `analysis/README.md`. Short version:
 ```

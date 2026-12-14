@@ -43,6 +43,32 @@ Early attacker utility (first 20 s and >= 10 s before the plant) vs. the site th
   combos have >= 60.
 - Rounds with a plant = 68% (only these are labelled; for the rest the site is inferred from positions).
 
+**The tells in the product** (`pipeline/tells.py`, run by `python -m pipeline export`). Cue = one ability from one callout
+zone in the first 20 s and >= 10 s before the plant; only rounds with a plant. A cue must be seen in >= 3 matches, make the
+site more likely than not (>= 50%), raise it by >= 10 points over the team's usual share, and be supported by the team's
+own rounds. Claims from the first 60% of a team's matches on a map, scored on the rest:
+
+| | Share of later rounds (1,428 cues, 5,669 rounds) |
+|---|---|
+| Promised | **68.1%** |
+| Happened | **67.7%** |
+| The team's usual share of that site | 44.6% |
+| Plain count (k of n) would have promised | 72.4% |
+
+- Every band of promises from 50% to 90%+ was within 3 points. Of 441 cues with >= 5 later rounds, 372 (84%) beat the usual share.
+- **Most of the signal is the map, not the team.** Log-loss of the site after a cue: 0.860 when a team's counts are pulled
+  toward its own usual split, 0.818 with only what *other* teams do after the same cue, 0.814 with both. So the product
+  pulls a team's counts toward other teams (strength 20) and also shows cues for all teams together.
+- Where a team differs from the others by 10+ points, the difference shrinks but points the same way (promised 12, happened 9
+  points; 68% of 126 cues).
+- **Utility at one site does not announce the other:** such cues promised 38% and reached 30%. Left out.
+- **Can you trust the first utility?** When all early utility comes from the zones of one site, the plant is there in 69% of
+  16,730 rounds. It depends on the map: Haven A 56%, Lotus B 47%, Sunset B 85%.
+- **Bluffing is not a stable team trait** (split-half r = 0.20 [0.07–0.32], 92 teams). → no bluff rating.
+- Less obvious cues, all teams: Dark Cover from Mid Courtyard on Haven → B in 126 of 197 rounds (usual share 15%);
+  Paranoia from Mid Link on Ascent → B in 123 of 154 (48%).
+- The log-loss, deviation, bluff and other-site checks were run once before the final rules, on cues with any site chance.
+
 ## 3. Defensive tells (placeables → where defenders stack) — NO SIGNAL, do not build
 
 Buy-phase / first-5-s defender utility vs. stack at 30 s: 62% realised vs 59% baseline; log-loss gets worse
