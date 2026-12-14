@@ -93,11 +93,13 @@ def test_real_output_passes_the_allowlist(zones):
 def test_ability_table():
     assert {a["placement"] for a in ABILITIES.values()} == set(PLACEMENTS)
     assert {a["function"] for a in ABILITIES.values()} == {*FUNCTIONS, None}
-    for ability, function in (("spycam", "recon"), ("cyber-cage", "smoke"), ("poison-cloud", "smoke")):
+    for ability, function in (("spycam", "recon"), ("cyber-cage", "smoke"), ("poison-cloud", "smoke"),
+                              ("nanoswarm", "stall")):
         assert is_placeable(ability) and ABILITIES[ability]["function"] == function
     traps = {a for a, v in ABILITIES.items() if v["function"] == "trap"}
-    assert traps >= {"trapwire", "alarmbot", "trademark", "sonic-sensor", "shear"}
+    assert traps == {"trapwire", "alarmbot", "trademark", "sonic-sensor", "shear", "turret", "chokehold"}
     assert all(is_placeable(a) for a in traps)
+    assert {a for a, v in ABILITIES.items() if v["throw_origin"]} == {"chokehold", "nanoswarm", "razorvine"}
 
 
 def feed(game_id):

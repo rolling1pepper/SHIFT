@@ -7,7 +7,7 @@ k can also be added up across players.
 import math
 from collections import defaultdict
 
-from .abilities import ABILITIES, IGNORED
+from .abilities import ABILITIES
 from .config import BIN_CM, EARLY_END, MIN_MATCHES_FOR_BINS, PHASES, SETUP_END
 
 
@@ -42,7 +42,7 @@ def team_utility(rounds, team, zones, patches):
             if p["team"] == team:
                 ctx_players[ctx][(pid, p["agent"])] += 1
         for c in r["casts"]:
-            if c["team"] != team or c["x"] is None or c["ab"] in IGNORED:
+            if c["team"] != team or c["x"] is None:
                 continue
             ph = phase(c, r["plant"])
             cell = cells[(ctx, c["pid"], c["ab"], zones[r["map"]].zone_index(c["x"], c["y"]))]
@@ -71,4 +71,4 @@ def coverage(rounds):
 
 
 def unknown_abilities(rounds):
-    return {c["ab"] for r in rounds for c in r["casts"]} - set(ABILITIES) - IGNORED
+    return {c["ab"] for r in rounds for c in r["casts"]} - set(ABILITIES)

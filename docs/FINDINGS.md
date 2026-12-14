@@ -8,7 +8,7 @@ After excluding invalid sessions: 1,983 games, 40,673 rounds extracted, 40,635 u
 > **Validity filter applied.** All numbers below exclude GRID sessions with `session_valid = False` (98 of 2,081 VALORANT
 > game rows, 39 series, about 1,950 rounds). No Cloud9 game is affected. Compared with the first, unfiltered run the
 > main conclusions hold. Two claims are weaker after a stricter check with random splits: the predictability index as a
-> *personal* trait (§4: r = 0.80 raw, 0.56 adjusted) and Op kills per Op round (§5: not stable enough).
+> *personal* trait (§4: r = 0.80 raw, 0.55 adjusted) and Op kills per Op round (§5: not stable enough).
 
 **Method used everywhere:** split each team's (or player's) matches chronologically by series (~60% earlier → learn,
 ~40% later → check). "Stable personal trait" = split-half reliability: correlate a player's metric over his
@@ -68,20 +68,33 @@ trademark, sonic-sensor, razorvine, shear, poison-cloud) cast in the buy phase o
 
 Looser definition (at least one zone in common): after win 57% vs 49%; after loss 50% vs 48%.
 
-- **Stable trait:** how often a player repeats his setup — split-half **r = 0.80** raw (0.66 with the loose definition),
-  328 player-abilities. **Part of this is the ability, not the player:** setups repeat in 60% of rounds for Viper's poison
-  cloud, 45% turret, 43% spycam, but only 24% nanoswarm and 19% trapwire. After subtracting what other players do with the
-  same ability on the same map, **r = 0.56** (300 random splits by match, 5–95%: 0.50–0.61; 329 player-abilities); within
-  single abilities 0.42–0.65. `analysis/robustness.py`.
-  → The predictability index stays the core metric, but **always compare with the same ability and map**, and quote 0.56
-  for "personal trait".
+- **Stable trait:** how often a player repeats his setup. Two numbers answer two different questions:
+  - **r = 0.80, raw:** does a player-ability pair that repeats a lot in half of its matches also repeat a lot in the other
+    half? This mixes the player with the ability. Toxic Screen is repeated in 85% of rounds and Poison Cloud in 62%, but
+    Razorvine only in 25% and Trapwire in 19%, whoever plays them. A Viper and a Cypher player therefore look
+    consistently different even if neither has a personal habit.
+  - **r = 0.55, adjusted for ability and map:** the same test after subtracting how often all *other* players repeat that
+    ability on that map. What is left is the player's own habit. It is still clearly above zero (5–95% of random splits:
+    0.50–0.60).
+  - **Use 0.55 in the product and the pitch.** The index always compares a player with others on the same ability and map.
+
+  | Setup definition | Zones | Player-abilities | Raw r | Adjusted r |
+  |---|---|---|---|---|
+  | 11 abilities (first study, `robustness.py`) | raw callouts | 333 / 329 | **0.80** | 0.56 |
+  | 11 abilities (`predictability.py`) | site points moved to plants | 332 / 328 | 0.79 | 0.54 |
+  | **Product: all placeable abilities** (`predictability.py`) | site points moved to plants | 405 / 399 | 0.88 | **0.55** |
+
+  The raw number rises to 0.88 with all placeable abilities only because Toxic Screen is almost always repeated, which
+  shows why the raw number should not be quoted as a personal trait. The adjusted one stays at 0.54–0.56 in every variant.
 - **Not stable:** a player's own lose-shift (r = 0.13) and hit-and-lost shift (r = 0.08). → do not promise
   "this player's logic of changes".
 - **Prediction test on later matches** (next round's setup): usual setup (frequency map) 43%; repeat last round 40%;
   "repeat or usual by his win/loss habit" 43%. Round-to-round info adds nothing over frequency for prediction.
 - **League insight for the pitch:** within a half, defenders barely re-arrange placeable utility after your hits (after
   two hits in a row they keep it slightly more often than random order). Only "win-stay" is visible.
-- Caveats: zones are coarse (callout points); caster position, not landing (turret/nanoswarm thrown); placeables only —
+- The tables above (transitions, win/loss, prediction) use the first study's 11 abilities and raw callout zones.
+- Caveats: zones are coarse (callout points); positions are the caster's. For Chokehold, Nanoswarm and Razorvine this is
+  the throw point, not where the device lies. Placeables only —
   people's positions and rotations were not measured here.
 
 ## 5. Operator — player level

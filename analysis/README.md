@@ -17,6 +17,7 @@ Timings are for 2 CPU cores.
 | Operator spots | `python analysis/op_spots.py derived/rounds` | ~1 min | §5 |
 | Team Op effect | `python analysis/team_op.py derived/rounds derived/buys.json [10]` | ~3 min | §6 |
 | Robustness | `python analysis/robustness.py derived/rounds derived/maps.json` | ~1 min | §4, §5: random splits, ability/map-adjusted predictability |
+| Predictability, product definition | `python -m pipeline extract`, then `python analysis/predictability.py` | ~1 min | §4: raw and adjusted reliability with pipeline zones and all placeable abilities |
 | Position check | `python analysis/position_check.py ../stl-hackathon-2026-grid-starter 2934509` | ~10 s | §7 |
 
 `common.py`: loading extracted rounds, clustering plant spots into sites per map (k = 3 on Haven/Lotus, else 2),
