@@ -28,14 +28,16 @@ nav :focus-visible, .board :focus-visible, .columns :focus-visible, .pick-panel 
 
 /* The sign: everything starts on the same left line as the page below it. Plates are as wide as their words. */
 .sign { position: relative; z-index: 30; background: var(--sign); padding: 0 var(--gutter); display: flex; align-items: stretch; min-height: 100px; }
-.logo { display: flex; align-items: flex-start; padding: 39px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
-h1 { position: relative; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; flex: none; }
+.logo { display: flex; align-items: flex-start; padding: 40px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
+h1 { --cut: .5em; position: relative; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; flex: none; }
 /* The word is cut along the middle and the lower half has moved; pointing at it puts the halves back together.
-   The halves overlap by a hair, so no light line shows where they meet. */
+   The cut is just under the bars of H and F and lies on a whole screen pixel at any zoom (--px is one screen pixel, set
+   by frame.ts): the halves meet with no light line, no overlap and no sliver of a bar. The logo's top is a whole pixel too. */
+@supports (width: round(nearest, 1px, 1px)) { h1 { --cut: round(nearest, .5em, var(--px, 1px)); } }
 h1::before, h1::after { content: "SHIFT"; position: absolute; inset: 0; color: var(--ink); }
-h1::before { clip-path: inset(-10% -10% 49.5% -10%); }
+h1::before { clip-path: inset(-10% -10% calc(100% - var(--cut)) -10%); }
 /* The moved half loses as much on the right as it moves, so the word never gets wider than itself. */
-h1::after { clip-path: inset(49.5% .16em -10% -10%); transform: translateX(.16em); transition: transform .25s ease-out; }
+h1::after { clip-path: inset(var(--cut) .16em -10% -10%); transform: translateX(.16em); transition: transform .25s ease-out; }
 .logo:hover h1::after, .logo:focus-visible h1::after { transform: none; }
 /* Fixed widths: a long team name is cut short, it never pushes the map or the buttons. */
 .sign-plate { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; padding: 14px clamp(20px, 2.4vw, 40px) 12px 0; min-width: 0; }
@@ -343,7 +345,7 @@ tr.selected td { font-weight: 750; background: #fff; }
 @media (max-width: 980px) {
   /* Two rows: the name and the actions, then the team and the map side by side. */
   .sign { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: "logo actions" "team map"; column-gap: 20px; min-height: 0; }
-  .logo { grid-area: logo; margin: 0; padding: 14px 0 10px; }
+  .logo { grid-area: logo; margin: 0; padding: 16px 0 10px; }
   .actions { grid-area: actions; justify-self: end; }
   .team-plate { grid-area: team; }
   .map-plate { grid-area: map; }

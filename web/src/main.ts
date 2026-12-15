@@ -11,7 +11,7 @@ import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
-import { footer, header, listenForKeys, recent, remember } from "./frame";
+import { footer, header, listenForKeys, recent, remember, trackPixel } from "./frame";
 import type { Screen } from "./frame";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team, TeamEntry } from "./model";
 
@@ -388,6 +388,7 @@ const openAddress = () => openTeam(index.teams.some((t) => t.id === state.team) 
 async function start() {
   readAddress();
   listenForKeys((screen) => { openScreen(screen); scrollTo(0, 0); });
+  trackPixel();
   [index, maps, league] = await Promise.all([getJson<Index>("index.json"), getJson<Record<string, MapInfo>>("maps.json"),
     getJson<League>("league.json")]);
   await openAddress();

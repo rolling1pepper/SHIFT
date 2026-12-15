@@ -84,6 +84,13 @@ export function showKeys() {
 /** Opens a drop-down from a key: its button carries the label as `data-key`. */
 const openPick = (label: string) => document.querySelector<HTMLButtonElement>(`.pick-button[data-key="${label}"]`)?.click();
 
+/** One screen pixel in CSS pixels, for cuts that must fall between screen pixels. Zooming fires a resize. */
+export function trackPixel() {
+  const set = () => document.documentElement.style.setProperty("--px", `${1 / devicePixelRatio}px`);
+  set();
+  addEventListener("resize", set);
+}
+
 export function listenForKeys(onScreen: (screen: Screen) => void) {
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
