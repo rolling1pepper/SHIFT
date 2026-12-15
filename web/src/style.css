@@ -28,6 +28,11 @@ nav :focus-visible, .board :focus-visible, .columns :focus-visible, .pick-panel 
 
 /* The sign: everything starts on the same left line as the page below it. Plates are as wide as their words. */
 .sign { position: relative; z-index: 30; background: var(--sign); padding: 0 var(--gutter); display: flex; align-items: stretch; min-height: 100px; }
+/* In the right corner, rows of direction marks pointing up and right, as on a sign, fading away along the diagonal.
+   One colour: the ink, faint. Behind everything on the sign and never in the way of a click. */
+.sign::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: min(520px, 46vw); pointer-events: none;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 4h8v8M21 20h8v8" fill="none" stroke="%23141615" stroke-opacity=".16" stroke-width="3" stroke-linecap="square"/></svg>') right top / 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom left, #000 0%, #000 22%, transparent 62%); mask-image: linear-gradient(to bottom left, #000 0%, #000 22%, transparent 62%); }
 .logo { display: flex; align-items: flex-start; padding: 40px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
 h1 { --cut: .5em; position: relative; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; flex: none; }
 /* The word is cut along the middle and the lower half has moved; pointing at it puts the halves back together.
