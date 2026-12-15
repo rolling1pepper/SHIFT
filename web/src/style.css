@@ -9,7 +9,12 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 "Overpass Variable", "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
-#app.loading main { opacity: .5; }
+#app.loading main { opacity: .5; transition: opacity .2s; }
+/* A new screen comes in softly; a new choice of filters refills the signs on the map, one after another. */
+.enter main, .enter .filters { animation: come-in .28s ease-out both; }
+@keyframes come-in { from { opacity: 0; transform: translateY(6px); } }
+.fresh .marker .fill { transform-box: fill-box; transform-origin: 50% 100%; animation: fill-up .55s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
+@keyframes fill-up { from { transform: scaleY(0); } }
 h1, h2, h3, p { margin: 0; }
 h2 { font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; text-wrap: balance; }
 h3 { font-size: 17px; font-weight: 800; margin-top: 14px; }
@@ -78,7 +83,12 @@ nav button:hover { color: #fff; }
 nav button:hover::after { background: #5b615d; }
 nav button:hover kbd, nav button:focus-visible kbd { color: #b3bab5; }
 nav [aria-current="page"], nav [aria-current="page"]:hover { color: #fff; }
-nav [aria-current="page"]::after { background: var(--sign); }
+/* The current tab's yellow bar is one element that slides between tabs (frame.ts). */
+.tab-bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--sign); pointer-events: none; }
+.tab-bar.moving { transition: transform .3s cubic-bezier(.3, .7, .3, 1), width .3s cubic-bezier(.3, .7, .3, 1); }
+/* While a team loads, a yellow strip runs along the top of the tabs. */
+#app.loading nav::before { content: ""; position: absolute; top: 0; left: 0; width: 28%; height: 3px; background: var(--sign); animation: loading 1s ease-in-out infinite; }
+@keyframes loading { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
 nav [aria-current="page"] small { color: #c9cfca; }
 nav :focus-visible { outline-offset: -2px; }
 

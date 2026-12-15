@@ -136,6 +136,24 @@ export function header(o: FrameOptions): HTMLElement[] {
   return [sign, nav];
 }
 
+/** The yellow bar under the current tab. It slides from where it was to the new tab instead of jumping. */
+let lastBar: { left: number; width: number } | null = null;
+export function placeTabBar(app: HTMLElement) {
+  const nav = app.querySelector("nav"), tab = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!nav || !tab) return;
+  const bar = h("span", { class: "tab-bar", "aria-hidden": "true" });
+  nav.append(bar);
+  const next = { left: tab.offsetLeft, width: tab.offsetWidth };
+  const put = (at: { left: number; width: number }) => { bar.style.transform = `translateX(${at.left}px)`; bar.style.width = `${at.width}px`; };
+  put(lastBar ?? next);
+  if (lastBar && (lastBar.left !== next.left || lastBar.width !== next.width)) {
+    void bar.offsetWidth; // start from the old place
+    bar.classList.add("moving");
+    put(next);
+  }
+  lastBar = next;
+}
+
 export function footer(o: FrameOptions): HTMLElement {
   const at = SCREENS.findIndex(([id]) => id === o.screen);
   const [nextId, nextText, nextAbout] = SCREENS[(at + 1) % SCREENS.length]!;

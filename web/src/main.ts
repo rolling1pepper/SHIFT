@@ -11,7 +11,7 @@ import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
-import { footer, header, listenForKeys, recent, remember, trackPixel } from "./frame";
+import { footer, header, listenForKeys, placeTabBar, recent, remember, trackPixel } from "./frame";
 import type { Screen } from "./frame";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team, TeamEntry } from "./model";
 
@@ -343,11 +343,16 @@ function showTip(target: Element, lines: string[]) {
 }
 function hideTip() { tip.hidden = true; }
 
+/** What is on screen: a change of it animates, a click on a row or a zone does not. */
+let lastView = "", lastPage = "";
 function render() {
   const focused = document.activeElement?.getAttribute("data-key");
   repair();
   const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
-  app.className = state.screen === "home" ? "on-home" : "";
+  const { screen, scope, map, side, phase, player, patch, comp, view, ability, time } = state;
+  const page = `${team.id}|${screen}`, shown = JSON.stringify([page, scope, map, side, phase, player, patch, comp, view, ability, time]);
+  app.className = [state.screen === "home" ? "on-home" : "", shown !== lastView ? "fresh" : "", page !== lastPage ? "enter" : ""].filter(Boolean).join(" ");
+  [lastView, lastPage] = [shown, page];
   const filters = state.screen === "home" ? null : filterBar();
   app.replaceChildren(
     ...header(frame()),
@@ -367,6 +372,7 @@ function render() {
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)),
     footer(frame()));
   hideTip();
+  placeTabBar(app);
   const tab = app.querySelector<HTMLElement>('nav [aria-current="page"]')!; // on a phone the tabs scroll
   tab.parentElement!.scrollLeft = tab.offsetLeft - (innerWidth - tab.offsetWidth) / 2;
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });

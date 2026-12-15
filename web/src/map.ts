@@ -125,7 +125,7 @@ export function drawMap(o: MapOptions): SVGElement {
     const [x, y] = places[i]!;
     const text = m.text ?? `${Math.round(m.share * 100)}%`, side = 2 * radius;
     const wide = Math.max(side, text.length * plate * .52 + 8 * o.zoom), filled = side * Math.min(m.share, 1);
-    const node = s("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, class: "marker", tabindex: 0, role: "button",
+    const node = s("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, class: "marker", tabindex: 0, role: "button", style: `--i:${i}`,
       "data-key": `marker:${m.key}`, "data-marker": m.key, "aria-label": m.lines.join(", "),
       onclick: m.onPick, onpointerleave: o.hideTip, onblur: o.hideTip,
       onpointerenter: () => o.showTip(node, m.lines), onfocus: () => o.showTip(node, m.lines),
