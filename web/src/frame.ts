@@ -137,7 +137,7 @@ export function header(o: FrameOptions): HTMLElement[] {
     ...SCREENS.map(([id, text, about], i) => h("button", {
       type: "button", "data-key": `screen:${id}`, "aria-current": id === o.screen ? "page" : "false",
       "aria-keyshortcuts": String(i + 1), onclick: () => o.onScreen(id),
-    }, h("span", {}, text, h("kbd", { "aria-hidden": "true" }, String(i + 1))), h("small", {}, about))));
+    }, h("span", {}, text), h("small", {}, about))));
   return [sign, nav];
 }
 

@@ -79,12 +79,10 @@ kbd { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em
 nav { position: sticky; top: 0; z-index: 20; background: var(--ink); padding: 0 var(--gutter); display: flex; gap: clamp(20px, 3vw, 56px); }
 nav button { position: relative; flex: none; height: 64px; display: grid; align-content: center; background: none; border: 0; color: #c9cfca; text-align: left; padding: 3px 0 0; cursor: pointer; font-size: 18px; font-weight: 700; line-height: 1.25; }
 nav button > span { display: flex; align-items: baseline; gap: 8px; }
-nav button kbd { min-width: 0; height: auto; padding: 0; border: 0; color: #6f7671; font-size: 11px; font-weight: 600; }
 nav small { color: #8d948f; white-space: nowrap; }
 nav button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: transparent; }
 nav button:hover { color: #fff; }
 nav button:hover::after { background: #5b615d; }
-nav button:hover kbd, nav button:focus-visible kbd { color: #b3bab5; }
 nav [aria-current="page"], nav [aria-current="page"]:hover { color: #fff; }
 /* The current tab's yellow bar is one element that slides between tabs (frame.ts). */
 .tab-bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--sign); pointer-events: none; }
@@ -415,7 +413,7 @@ tr.selected td { font-weight: 750; background: #fff; }
   .sign-plate { padding: 6px 0 10px; }
   nav { overflow-x: auto; scrollbar-width: none; }
   nav button { height: 48px; white-space: nowrap; }
-  nav small, nav kbd { display: none; }
+  nav small { display: none; }
   .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .filters .field { padding: 8px 18px 6px 0; margin: 0; border: 0; min-width: 0; max-width: 100%; }
   .segmented { overflow-x: auto; scrollbar-width: none; }
