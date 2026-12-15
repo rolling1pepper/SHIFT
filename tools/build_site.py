@@ -15,6 +15,7 @@ from pipeline.config import MIN_MATCHES, WEB_DIR  # noqa: E402
 from pipeline.export import SCHEMAS, check_aggregate  # noqa: E402
 
 DIST = ROOT / "web" / "dist"
+OG = ROOT / "web" / "static" / "og.png"
 EXPECTED = re.compile(r"^(index\.html|\.nojekyll|og\.png|assets/[\w-]+\.(js|css)|assets/overpass-[\w-]+\.woff2|(index|maps|league)\.json|teams/\d+\.json)$")
 SECRETS = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}|occurredAt|GRID_API_KEY|[A-Z]:\\\\?Users|localhost")
 MAX_MB = 25
@@ -45,6 +46,10 @@ def check(dist):
             problems.append(f"unexpected file: {name}")
             continue
         if name.endswith(".woff2"):  # the typeface: binary, nothing of ours inside
+            continue
+        if name == "og.png":  # the link preview: must be our own picture from web/static, byte for byte
+            if path.read_bytes() != OG.read_bytes():
+                problems.append(f"{name}: differs from {OG.relative_to(ROOT).as_posix()}")
             continue
         text = path.read_text(encoding="utf-8")
         if found := SECRETS.search(text):
