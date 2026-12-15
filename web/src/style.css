@@ -96,6 +96,7 @@ nav :focus-visible { outline-offset: -2px; }
 .field { display: grid; gap: 1px; min-width: 0; align-content: center; }
 .field > span { font-size: 14px; color: var(--ink-2); }
 .filters .field { padding: 10px 22px 8px 0; margin-right: 22px; border-right: 1px solid var(--rule); }
+.filters-toggle { display: none; }
 .filters .field:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
 /* Drop-down lists open as a black board, like the list of departures. */
 .pick { position: relative; }
@@ -394,6 +395,10 @@ tr.selected td { font-weight: 750; background: #fff; }
   .facts dd { font-size: 16px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .top { padding-left: 14px; font-size: 0; }
+  .filters-toggle { display: flex; align-items: baseline; justify-content: space-between; width: 100%; padding: 12px 28px 10px 0; border: 0; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 8"><path d="M1 1.5l5 5 5-5" fill="none" stroke="%23141615" stroke-width="2.4"/></svg>') no-repeat right 4px center / 13px; font-weight: 750; cursor: pointer; }
+  .filters-toggle small { display: inline; }
+  .filters.open .filters-toggle { background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 8"><path d="M1 6.5l5-5 5 5" fill="none" stroke="%23141615" stroke-width="2.4"/></svg>'); }
+  .filters:not(.open) > .field { display: none; }
   .claims li { grid-template-columns: auto minmax(0, 1fr) auto; }
   .claims .scale { grid-column: 2 / -1; grid-row: 2; }
   .labels .on-0 { display: none; }

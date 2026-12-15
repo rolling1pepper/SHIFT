@@ -157,6 +157,19 @@ const frame = () => ({ index, team, screen: state.screen, map: state.map, oppone
 /** The map keeps readable letters when the window makes it small. */
 const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;
 
+/** On a phone the filters fold into one button that says how many are set. */
+let filtersOpen = false;
+function bar(...fields: HTMLElement[]) {
+  const set = [state.screen !== "predict" && state.side !== "def", state.screen === "map" && state.phase !== "setup",
+    Boolean(state.player), state.screen === "map" && Boolean(state.patch), state.screen === "map" && Boolean(state.comp)].filter(Boolean).length;
+  const box = h("div", { class: `filters${filtersOpen ? " open" : ""}` },
+    h("button", { type: "button", class: "filters-toggle", "data-key": "filters", "aria-expanded": String(filtersOpen),
+      onclick: () => { filtersOpen = !filtersOpen; box.classList.toggle("open", filtersOpen); toggle.setAttribute("aria-expanded", String(filtersOpen)); },
+    }, "Filters", h("small", {}, set ? `${set} set` : "none set")), ...fields);
+  const toggle = box.firstElementChild!;
+  return box;
+}
+
 function filterBar() {
   const here = slices();
   const withRounds = (text: string, n: number): [string, string] => [text, plural(n, "round")];
@@ -169,13 +182,13 @@ function filterBar() {
   if (state.screen === "operator") {
     const played = new Set(players.map(([pid]) => pid));
     const holders = team.operator.holders.filter((p) => played.has(p.player)).sort((a, b) => b.k - a.k);
-    return h("div", { class: "filters" }, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
+    return bar(segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
       select("Holder", state.player, [["", "Everyone"], ...holders.map((p): [string, string, string] =>
         [p.player, playerName(p.player), plural(p.k, "Operator round")])], (pid) => set({ player: pid })));
   }
   if (state.screen === "tells") return null;
-  if (state.screen === "predict") return h("div", { class: "filters" }, player);
-  return h("div", { class: "filters" },
+  if (state.screen === "predict") return bar(player);
+  return bar(
     segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
     segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
     player,
