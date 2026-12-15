@@ -226,6 +226,14 @@ main:not(.home) .part { border-top: 3px solid var(--ink); padding-top: 14px; }
 .empty { display: flex; gap: 12px; align-items: flex-start; justify-self: start; max-width: 78ch; color: var(--ink-2); padding: 8px 14px 7px 8px; margin: 6px 0; border: 1.5px solid var(--rule); }
 .empty::before { background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="%23565c58" stroke-width="2.4"/><path d="M6.5 12h11" stroke="%23565c58" stroke-width="2.4"/></svg>'); }
 .board .empty { border-color: #444946; }
+/* Ways out of an empty view: small framed buttons on their own line inside the note. */
+.note.no-evidence, .empty.no-evidence { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; }
+.fixes { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.fix { height: 30px; padding: 3px 10px 0; border: 1.5px solid var(--ink); background: none; color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; }
+.fix:hover { background: var(--ink); color: #fff; }
+.empty .fix { border-color: var(--ink-2); color: var(--ink); }
+.board .fix { border-color: #fff; color: #fff; }
+.board .fix:hover { background: var(--sign); border-color: var(--sign); color: var(--ink); }
 .good { color: var(--ok); }
 
 .split { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }

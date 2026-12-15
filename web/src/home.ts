@@ -154,7 +154,7 @@ function board(o: HomeOptions, featured: OneSide | undefined) {
   return h("section", { class: "board" }, h("h2", {}, `${featured ? "More reads" : "Reads"} on ${o.team.name}${on}`),
     ...(found.length ? [h("div", { class: "row head" }, ...["Type", "Map", "What to expect", "Site", term("Chance", "chance"), "Compare", term("Track record", "track"), ""].map((t) => h("span", {}, t))),
       ...found.map((r, i) => boardRow(o, r, i))]
-      : [h("p", { class: "note warn" }, o.map ? `Not enough evidence for ${o.team.name}${on}. Choose All maps for the strongest reads.`
+      : [h("p", { class: "note warn no-evidence" }, o.map ? `Not enough evidence for ${o.team.name}${on}. Choose All maps for the strongest reads.`
         : `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. Attack tells shows what works against every team.`)]));
 }
 

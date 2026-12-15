@@ -238,7 +238,7 @@ function habitList(found: Spot[]) {
     h("p", { class: "muted" }, `What they did ${phaseText()}. Past rounds, not a forecast.`),
     solid.length
       ? h("ol", { class: "habits" }, ...solid.map(habit))
-      : h("p", { class: "empty" }, `Not enough evidence: no spot was used in ${MIN_MATCHES} or more matches with these filters.`),
+      : h("p", { class: "empty no-evidence" }, `Not enough evidence: no spot was used in ${MIN_MATCHES} or more matches with these filters.`),
     h("p", { class: "muted" }, `Spots seen in fewer than ${MIN_MATCHES} matches are left out everywhere.`));
 }
 
@@ -316,7 +316,7 @@ function overviewCard(found: Spot[]) {
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `Used ${phaseText()}. ${plural(rounds, "round")} with these filters.`)),
       h("div", { class: "map-controls" }, viewSwitch())),
-    !shown.length && h("p", { class: "note warn" },
+    !shown.length && h("p", { class: "note warn no-evidence" },
       `Not enough evidence: no placeable was used from the same zone in ${MIN_MATCHES} or more matches.`),
     drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, zoom: zoom(), selected: null, onSelect: () => {}, showTip, hideTip }),
     shown.length > 0 && h("div", { class: "legend" }, ...icons.map((icon) => h("span", {}, iconSvg(icon, 16), iconLabel(icon))),
@@ -327,7 +327,7 @@ function overviewCard(found: Spot[]) {
 function mapCard(found: Spot[]) {
   const picker = abilityPicker(found); // may change state.ability
   const ability = index.abilities[state.ability];
-  if (!ability) return h("section", { class: "part" }, h("p", { class: "empty" }, "No rounds with these filters."));
+  if (!ability) return h("section", { class: "part" }, h("p", { class: "empty no-evidence" }, "No rounds with these filters."));
   const own = found.filter((s) => s.ability === state.ability);
   const sample = agentSample(current(), ability.agent, state.player);
   const values = new Map<number, ZoneValue>(own.map((s) => [s.zone, {
@@ -342,7 +342,7 @@ function mapCard(found: Spot[]) {
         h("p", { class: "muted" }, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}. ` +
           `${plural(sample.rounds, "round")} in ${plural(sample.matches, "match")} with this agent.`)),
       h("div", { class: "map-controls" }, picker, viewSwitch())),
-    sample.matches < MIN_MATCHES && h("p", { class: "note warn" },
+    sample.matches < MIN_MATCHES && h("p", { class: "note warn no-evidence" },
       `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Places need ${MIN_MATCHES}.`),
     ability.position_note !== null && h("p", { class: "note" }, ability.position_note),
     drawMap({
@@ -354,6 +354,22 @@ function mapCard(found: Spot[]) {
       : `Nothing to show: the fine grid needs an ability used in ${MIN_MATCHES} or more matches. Try Zones.`) : legend(),
     h("p", { class: "muted" }, mapCaption()),
     own.length > 0 && spotTable(own));
+}
+
+/** Ways out of "not enough evidence": each button changes one choice that is narrowing the view. At most three. */
+function fixes(): HTMLElement | null {
+  const other = state.side === "def" ? "att" : "def";
+  const best = mapOptions()[0]?.[0];
+  const ways: [string, Partial<State>][] = [
+    ...(state.player ? [[state.screen === "operator" ? "All holders" : "All players", { player: "" }] as [string, Partial<State>]] : []),
+    ...(state.patch || state.comp ? [["All patches and compositions", { patch: "", comp: "" }] as [string, Partial<State>]] : []),
+    ...(state.screen === "map" && state.phase !== "any" ? [["The whole round", { phase: "any" }] as [string, Partial<State>]] : []),
+    ...(state.screen === "home" && state.scope === "map" ? [["All maps", { scope: "all" }] as [string, Partial<State>]] : []),
+    ...(best && best !== state.map ? [[`Try ${title(best)}`, { map: best, scope: "map" }] as [string, Partial<State>]] : []),
+    ...(["map", "operator"].includes(state.screen) ? [[`Try ${other === "att" ? "attack" : "defense"}`, { side: other }] as [string, Partial<State>]] : []),
+  ];
+  return ways.length ? h("span", { class: "fixes" }, ...ways.slice(0, 3).map(([text, change]) =>
+    h("button", { type: "button", class: "fix", onclick: () => set(change) }, text))) : null;
 }
 
 function showTip(target: Element, lines: string[]) {
@@ -397,6 +413,10 @@ function render() {
       legend: legend(), zoom: zoom(), showTip, hideTip,
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)),
     footer(frame()));
+  for (const note of app.querySelectorAll(".no-evidence")) {
+    const ways = fixes();
+    if (ways) note.append(ways);
+  }
   hideTip();
   placeTabBar(app);
   const tab = app.querySelector<HTMLElement>('nav [aria-current="page"]')!; // on a phone the tabs scroll

@@ -84,7 +84,7 @@ export function tellsScreen(o: TellsOptions) {
     h("h2", {}, heading),
     h("p", { class: "muted" }, "Ability used in the first 20 s, at least 10 s before the plant, and the site where the spike goes down. " +
       "Only rounds with a plant are counted."),
-    !shown.length && h("p", { class: "note warn" }, `Not enough evidence for ${name} on this map. ` +
+    !shown.length && h("p", { class: "note warn no-evidence" }, `Not enough evidence for ${name} on this map. ` +
       (common.length ? "Shown: what it means with all teams together." : "All teams together have too few rounds here too.")),
     drawMap({ info: o.info, label: heading, values: new Map(), grid: null, markers, binCm: o.index.bin_cm, zoom: o.zoom,
       selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip }),
@@ -94,7 +94,7 @@ export function tellsScreen(o: TellsOptions) {
     h("h2", {}, "Where they usually plant"),
     total ? h("div", { class: "split" }, ...plants.map(([site, k]) => h("div", {}, h("strong", {}, gate(site), percent(k / total)),
       h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(k / total)}` })), h("small", {}, `${k} of ${plural(total, "plant")}`))))
-      : h("p", { class: "empty" }, "Not enough evidence: fewer than 3 matches on this map."),
+      : h("p", { class: "empty no-evidence" }, "Not enough evidence: fewer than 3 matches on this map."),
     total > 0 && total < FEW_PLANTS && h("p", { class: "note warn" }, `Only ${plural(total, "plant")} in ${plural(split!.matches, "match")}: a weak basis.`));
 
   const listCard = shown.length > 0 && h("section", { class: "part" },

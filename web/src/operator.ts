@@ -60,7 +60,7 @@ function mapCard(o: OperatorOptions) {
       h("div", {}, h("h2", {}, heading), h("p", { class: "muted" },
         `${o.time} s after the buy phase, while the starting holder is alive: ${plural(n, "round")}.`)),
       h("div", { class: "map-controls" }, o.timeControl)),
-    !own ? h("p", { class: "note warn" }, `Not enough evidence for ${who}: no place was used in 3 or more matches. ` +
+    !own ? h("p", { class: "note warn no-evidence" }, `Not enough evidence for ${who}: no place was used in 3 or more matches. ` +
       (n ? "Shown: all teams together." : "All teams together have too few rounds here too."))
       : n < FEW_ROUNDS && h("p", { class: "note warn" }, `Only ${plural(n, "round")}: read it as a record, not a habit.`),
     drawMap({ info: o.info, label: heading, values, grid: null, markers: null, binCm: o.index.bin_cm, zoom: o.zoom,
@@ -85,7 +85,7 @@ function buyCard(o: OperatorOptions) {
       h("span", { class: "wide" }, h("strong", {}, title(SIDES[b.side])),
         h("small", {}, `${b.k} of ${plural(b.n, "such round")}, ${plural(b.matches, "match")}`), checked(b)),
       h("span", { class: "number" }, h("strong", {}, `≈${percent(b.chance)}`), h("small", {}, `others ${percent(b.others)}`)),
-      bar(b.chance, b.others)))) : h("p", { class: "empty" }, "Not enough evidence: fewer than 3 matches on this map."));
+      bar(b.chance, b.others)))) : h("p", { class: "empty no-evidence" }, "Not enough evidence: fewer than 3 matches on this map."));
 }
 
 function holderCard(o: OperatorOptions) {

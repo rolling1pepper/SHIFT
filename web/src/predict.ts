@@ -94,7 +94,7 @@ function usualCard(o: PredictOptions) {
             : "Not tested yet: too few matches")),
         h("span", { class: "number" }, h("strong", {}, `≈${percent(c.promised)}`)),
         h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(c.promised)}` }))));
-    })) : h("p", { class: "empty" }, `Not enough evidence: no setup on this map was both seen in ${o.league.min_matches} matches and likely to come back.`),
+    })) : h("p", { class: "empty no-evidence" }, `Not enough evidence: no setup on this map was both seen in ${o.league.min_matches} matches and likely to come back.`),
     all.length > USUAL_LENGTH && h("p", { class: "muted" }, `${all.length - USUAL_LENGTH} less likely setups not shown.`),
     rest.length > 0 && h("p", { class: "muted" }, `No fixed setup (best guess under ${percent(NO_HABIT)}): ` +
       `${rest.map((c) => `${o.team.players[c.player] ?? c.player} ${o.index.abilities[c.ability]!.label}`).join(", ")}.`));
