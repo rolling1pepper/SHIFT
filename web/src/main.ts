@@ -337,9 +337,9 @@ function overviewCard(found: Spot[]) {
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `Used ${phaseText()}. ${plural(rounds, "round")} with these filters.`)),
       h("div", { class: "map-controls" }, viewSwitch(), shown.length > 0 && saveButton(() => shot(heading, `Used ${phaseText()}. ${plural(rounds, "round")}.`)))),
+    drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, zoom: zoom(), selected: null, onSelect: () => {}, showTip, hideTip }),
     !shown.length && h("p", { class: "note warn no-evidence" },
       `Not enough evidence: no placeable was used from the same zone in ${MIN_MATCHES} or more matches.`),
-    drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, zoom: zoom(), selected: null, onSelect: () => {}, showTip, hideTip }),
     shown.length > 0 && h("div", { class: "legend" }, ...icons.map((icon) => h("span", {}, iconSvg(icon, 16), iconLabel(icon))),
       h("span", {}, "Yellow fill and number = share of rounds with that agent. Click an icon for details.")),
     h("p", { class: "muted" }, mapCaption()));
@@ -362,14 +362,15 @@ function mapCard(found: Spot[]) {
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}. ` +
           `${plural(sample.rounds, "round")} in ${plural(sample.matches, "match")} with this agent.`)),
-      h("div", { class: "map-controls" }, picker, viewSwitch(), saveButton(() => shot(heading, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}.`)))),
-    sample.matches < MIN_MATCHES && h("p", { class: "note warn no-evidence" },
-      `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Places need ${MIN_MATCHES}.`),
-    ability.position_note !== null && h("p", { class: "note" }, ability.position_note),
+      h("div", { class: "map-controls" }, viewSwitch(), picker, saveButton(() => shot(heading, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}.`)))),
     drawMap({
       info: maps[state.map]!, label: heading, values, grid, markers: null, binCm: index.bin_cm, zoom: zoom(), selected: selectedZone,
       onSelect: (zone) => set({}, zone === selectedZone ? null : zone), showTip, hideTip,
     }),
+    // Notes go under the map, so switching views adds lines without moving the map.
+    sample.matches < MIN_MATCHES && h("p", { class: "note warn no-evidence" },
+      `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Places need ${MIN_MATCHES}.`),
+    ability.position_note !== null && h("p", { class: "note" }, ability.position_note),
     grid ? h("p", { class: "muted" }, grid.length
       ? `Dot size = uses in a ${index.bin_cm / 100} m square, all patches and compositions.`
       : `Nothing to show: the fine grid needs an ability used in ${MIN_MATCHES} or more matches. Try Zones.`) : legend(),

@@ -152,7 +152,9 @@ main:not(.home) .part { border-top: 3px solid var(--ink); padding-top: 14px; }
 /* Side notes: a short yellow edge marks them as remarks, not findings. */
 .part > p.muted:not(h2 + p) { border-left: 4px solid var(--sign); padding: 1px 0 0 12px; }
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 32px; }
-.map-controls { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: end; }
+/* The view switch always first and in the same place; the ability list joins after it; saving keeps to the right edge. */
+.map-controls { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: end; }
+.map-controls .save-image { margin-left: auto; }
 .note { font-size: 15px; max-width: 78ch; }
 /* Small signs for what the data cannot say. A warning: a yellow plate with "!" on a black square.
    Nothing to show: an outlined plate with a no-entry mark. Same shape on every screen. */
