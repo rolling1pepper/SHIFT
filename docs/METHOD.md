@@ -68,9 +68,11 @@ next round: <!--n:c9.lotus.chance-->54%.
 **Not yet confirmed on later matches.** In Cloud9's earlier matches the pattern was not yet strong enough for a claim, so there was
 nothing to score on the later ones. The app marks it "not yet confirmed".
 
-Is the setup a mistake? Over all teams, no. A one-sided start wins about <!--n:side.there-->2 points more rounds when the attack comes to
-the gadgets and loses about <!--n:side.elsewhere-->1 when it goes elsewhere, with equal gadgets and money. It is a fair bet until the
-opponent knows. Then they choose the site. So: keep the setup, but break it in some rounds.
+Is the setup a mistake? Over all teams, no. With equal gadgets and money, a one-sided start wins about <!--n:side.there-->2 points
+more rounds when the attack comes to the gadgets (95% interval <!--n:side.there_low-->0.3 to <!--n:side.there_high-->3.6), and when the
+attack goes elsewhere the change (about −<!--n:side.elsewhere-->1) is within noise (<!--n:side.elsewhere_low-->2.8 points lower to
+<!--n:side.elsewhere_high-->0.3 higher). It is a fair bet until the opponent knows. Then they choose the site. So: keep the setup, but
+break it in some rounds.
 
 The search was not aimed at Cloud9. It runs for every team and reports <!--n:side.cases-->65 such cases in <!--n:side.teams-->47 teams.
 

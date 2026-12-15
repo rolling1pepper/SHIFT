@@ -71,6 +71,12 @@ function setupMap(o: HomeOptions, c: OneSide) {
     binCm: o.index.bin_cm, zoom: Math.max(o.zoom, 1.5), selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip });
 }
 
+/** A change in rounds won, said only as strongly as its 95% interval allows. */
+function effect(e: { change: number; low: number; high: number }) {
+  const range = `95% interval ${points(e.low)} to ${points(e.high)}`;
+  return e.low > 0 || e.high < 0 ? `${points(e.change)} points of rounds (${range})` : `no clear change (${points(e.change)} points, ${range})`;
+}
+
 function feature(o: HomeOptions, c: OneSide) {
   const v = sideVerdict(c), agent = title(c.agent), where = title(c.map), rest = otherSites(o, c);
   const players = c.players.map(([pid]) => o.team.players[pid] ?? pid);
@@ -107,8 +113,8 @@ function feature(o: HomeOptions, c: OneSide) {
           lines: [`${c.k} of ${c.n} defense rounds (${percent(c.k / c.n)}); other teams with ${agent} here: ${percent(c.others)}.`,
             `${LABELS[v]}${laterText(c)}. Careful estimate for the next round: ${percent(c.chance)}.`],
         }), "Save as image", true))),
-      h("p", {}, h("strong", {}, "If this is your team"), `The setup itself is a fair bet. Over all teams a one-sided start changes rounds won by ${points(there!.change)} points when the attack comes to it and ` +
-        `${points(elsewhere!.change)} when it goes elsewhere. The danger is being known: then the opponent picks the side. Break the pattern${always ? `; it was unbroken in ${always} of ${plural(c.matches, "match")}` : ""}.`),
+      h("p", {}, h("strong", {}, "If this is your team"), `The setup itself is a fair bet. Over all teams, when the attack comes to a one-sided start, the defense wins ${effect(there!)}; ` +
+        `when it goes elsewhere, ${effect(elsewhere!)}. The danger is being known: then the opponent picks the side. Break the pattern${always ? `; it was unbroken in ${always} of ${plural(c.matches, "match")}` : ""}.`),
       h("p", {}, h("strong", {}, "What it is based on"), `Each bar above is a round, each column a match. Counted: rounds with at least two different gadgets in the buy phase or the first 5 s. Played by ${list(players)}. ` +
         `Rounds won: ${record(c.won_there)} when the attack went to ${c.site}, ${record(c.won_elsewhere)} when it went elsewhere. Too few to prove anything.`)));
 }

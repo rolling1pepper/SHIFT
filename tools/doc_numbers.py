@@ -22,6 +22,7 @@ FORMATS = {
     "pct": lambda v: f"{round(v * 100)}%",
     "pts": lambda v: str(abs(round(v * 100))),  # percentage points, without the sign: the text says more or less
     "sec": lambda v: f"{abs(v):.1f}",
+    "pts1": lambda v: f"{abs(v * 100):.1f}",  # percentage points with one decimal, without the sign
 }
 
 
@@ -42,6 +43,8 @@ def facts(web):
         "side.tested": (side["tested"], "int"), "side.promised": (side["promised"], "pct"),
         "side.happened": (side["happened"], "pct"), "side.others": (side["others"], "pct"),
         "side.there": (side["payoff"]["there"]["change"], "pts"), "side.elsewhere": (side["payoff"]["elsewhere"]["change"], "pts"),
+        "side.there_low": (side["payoff"]["there"]["low"], "pts1"), "side.there_high": (side["payoff"]["there"]["high"], "pts1"),
+        "side.elsewhere_low": (side["payoff"]["elsewhere"]["low"], "pts1"), "side.elsewhere_high": (side["payoff"]["elsewhere"]["high"], "pts1"),
         "side.cases": (sum(len(t["one_side"]) for t in teams), "int"),
         "side.teams": (sum(bool(t["one_side"]) for t in teams), "int"),
         "holders.tested": (op["holders"]["tested"], "int"), "holders.promised": (op["holders"]["promised"], "pct"),
