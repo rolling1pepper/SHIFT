@@ -7,6 +7,43 @@ model had not seen.
 Entry to **Sky's The Limit 2026 — Cloud9 x JetBrains Hackathon**, Category 1 (VALORANT / Game Changers).
 Built in PyCharm. How it works and how often its claims come true: [docs/METHOD.md](docs/METHOD.md). Every measurement: [docs/FINDINGS.md](docs/FINDINGS.md).
 
+![The overview: the strongest read on Cloud9 GC, its evidence match by match, and the setup on our own floor plan](docs/img/overview.png)
+
+## What a coach sees
+Pick a **team** and a **map** on the yellow sign; every screen follows them. Every number is "k of n rounds" with the number
+of matches, and every read says whether it came true on later matches.
+
+- **Overview** — the strongest read on the team, the evidence match by match, what to do about it, more reads from every
+  screen, and how often each kind of read came true. For Cloud9 GC: on Lotus every Viper gadget starts on the B side in
+  <!--n:c9.lotus.k-->33 of <!--n:c9.lotus.n-->47 defense rounds, against <!--n:c9.lotus.others-->15% for other teams; not yet
+  confirmed on later matches ([why it is not Haven](docs/METHOD.md#why-the-headline-is-not-haven)).
+- **Utility map** — every repeated placeable on one floor plan, as signs that fill up with the share of rounds; one ability by
+  zone; a 3 m grid. Filters: side, time in the round, player, patch, composition.
+- **Predictability** — which defenders repeat their setup more or less often than other players on the same ability and map,
+  and each player's usual setup with the chance to see it again.
+- **Attack tells** — which site early utility points to, weighed against what every other team does after the same cue.
+  Over <!--n:tells.tested-->1,397 cues we promised <!--n:tells.promised-->67% and it happened in <!--n:tells.happened-->68% of
+  later rounds; the usual split gives <!--n:tells.usual-->44%.
+- **Operator** — how often they have it, who holds it, where they stand at 10–40 s, where the weapon goes, what it changes.
+
+| Utility map | Predictability |
+|---|---|
+| ![Utility map](docs/img/utility-map.png) | ![Predictability](docs/img/predictability.png) |
+| **Attack tells** | **Operator** |
+| ![Attack tells](docs/img/attack-tells.png) | ![Operator](docs/img/operator.png) |
+
+Made for coaches, not analysts:
+- **Plain words.** Dotted terms ("careful estimate", "promised", "happened") explain themselves on hover or focus.
+- **No dead ends.** Where the data cannot say anything, the note says so and offers one-click ways out (all players, the
+  whole round, another map).
+- **Follow the jump.** A click on a sign opens that ability by zone and lights up the place it stands for.
+- **Share and print.** Copy a link that keeps every choice, save a read or a map as a picture for the team chat, or print a
+  screen as an A4 scouting card.
+- **Keys.** `1`–`5` screens, `/` team, `M` map, `L` link, `P` print, `?` all keys.
+- Our own floor plans, traced from where players stood (`pipeline/floor.py`); no official map art. A zone is the floor one
+  reaches first on foot from its callout, so zone borders stop at walls; the floor where the spike is planted belongs to its
+  site. Nothing seen in fewer than 3 matches is exported.
+
 ## Setup
 1. Clone the hackathon data **next to** this repo (never inside it, never commit it):
    ```
@@ -36,25 +73,10 @@ cd web
 npm install
 npm run dev      # or: npm run build, npm test
 ```
-The app opens with an overview: the strongest read on the opponent with its evidence, more reads from every screen, and how often each kind
-of claim came true. For Cloud9 GC it finds that on Lotus every Viper gadget starts on the B side in <!--n:c9.lotus.k-->33 of
-<!--n:c9.lotus.n-->47 defense rounds, against <!--n:c9.lotus.others-->15% for other teams; it is not yet confirmed on later matches.
-Why it is not Haven: [METHOD.md](docs/METHOD.md#why-the-headline-is-not-haven).
 
-The utility map opens with every repeated placeable on one floor plan (our own icons, signs that fill up with the
-share of rounds); a click opens one ability by zone, and a 3 m grid shows finer positions. Choose an opponent, map, side, time, player, patch or composition;
-numbers are always "k of n rounds" with the number of matches. The floor plans are our own:
-`pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. A zone is the floor one reaches first on foot from its callout, so zone borders stop at walls. Nothing seen in fewer than 3 matches is exported.
-
-The next screen is the predictability index: which defenders repeat their setups more or less often than others on the same
-ability and map, each player's usual setup with the chance to see it again, and how often such claims came true on later
-matches. Method and numbers: `docs/FINDINGS.md`, section 4.
-
-Then come attack tells: which site a team's early utility points to, weighed against what all other teams do after
-the same cue. Over <!--n:tells.tested-->1,397 cues we promised <!--n:tells.promised-->67% and it happened in <!--n:tells.happened-->68% of later rounds; the usual split gives <!--n:tells.usual-->44%.
-
-The last screen is the Operator: how often the opponent has it, who holds it, where they stand at 10–40 s, where the weapon goes
-when the holder dies or survives, and what it changes in a round on average.
+Check the site the way a judge would: with the app running, `node tools/smoke_site.mjs http://localhost:5173/` opens every
+team, every map it played and every screen in a headless Chrome or Edge, and reports exceptions, console errors, broken text
+("NaN", "undefined") and empty screens.
 
 Numbers in this README and in `docs/METHOD.md` are checked against the pipeline: `python tools/doc_numbers.py`
 (`--write` puts the current ones in).
