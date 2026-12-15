@@ -28,7 +28,7 @@ nav :focus-visible, .board :focus-visible, .columns :focus-visible, .pick-panel 
 
 /* The sign: everything starts on the same left line as the page below it. Plates are as wide as their words. */
 .sign { position: relative; z-index: 30; background: var(--sign); padding: 0 var(--gutter); display: flex; align-items: stretch; min-height: 100px; }
-.logo { display: flex; align-items: center; padding: 6px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
+.logo { display: flex; align-items: flex-start; padding: 39px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
 h1 { position: relative; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; flex: none; }
 /* The word is cut along the middle and the lower half has moved; pointing at it puts the halves back together.
    The halves overlap by a hair, so no light line shows where they meet. */
@@ -36,10 +36,14 @@ h1::before, h1::after { content: "SHIFT"; position: absolute; inset: 0; color: v
 h1::before { clip-path: inset(-10% -10% 49.5% -10%); }
 h1::after { clip-path: inset(49.5% -10% -10% -10%); transform: translateX(.16em); transition: transform .25s ease-out; }
 .logo:hover h1::after, .logo:focus-visible h1::after { transform: none; }
-.sign-plate { display: grid; align-content: center; gap: 2px; padding: 12px clamp(22px, 2.6vw, 44px) 11px; border-left: 2px solid var(--ink); min-width: 0; flex: 0 1 auto; }
-.sign .field { border: 0; padding: 0; min-width: 0; }
+/* Fixed widths: a long team name is cut short, it never pushes the map or the buttons. */
+.sign-plate { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; padding: 14px clamp(20px, 2.4vw, 40px) 12px 0; min-width: 0; }
+.team-plate { flex: 0 1 clamp(330px, 36vw, 560px); }
+.map-plate { flex: 0 1 clamp(230px, 22vw, 360px); }
+.sign .field { border: 0; padding: 0; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .sign .field > span { color: var(--ink); font-size: 14px; }
-.sign .pick { justify-self: start; max-width: 100%; }
+.sign .pick { justify-self: start; max-width: 100%; min-width: 0; }
+.sign .pick-button { max-width: 100%; }
 .sign .pick-button { font-size: 30px; font-weight: 850; letter-spacing: -.015em; line-height: 1.2; height: 42px; padding-top: 5px; background-size: 15px; padding-right: 28px; }
 .sign .pick-button small { display: none; }
 .sign .pick-panel { min-width: min(340px, calc(100vw - 16px)); }
@@ -347,7 +351,7 @@ tr.selected td { font-weight: 750; background: #fff; }
   .actions { grid-area: actions; justify-self: end; }
   .team-plate { grid-area: team; }
   .map-plate { grid-area: map; }
-  .sign-plate { padding: 10px 0 9px; border-left: 0; border-top: 2px solid var(--ink); }
+  .sign-plate { padding: 6px 0 10px; }
   nav { overflow-x: auto; scrollbar-width: none; }
   nav button { height: 48px; white-space: nowrap; }
   nav small, nav kbd, nav.stuck .crumb { display: none; }
@@ -367,7 +371,7 @@ tr.selected td { font-weight: 750; background: #fff; }
   .facts b { font-size: 14px; }
   .actions .action:first-child { padding: 3px 10px 0; }
   .sign { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "logo actions" "team team" "map map"; }
-  .map-plate { border-top-width: 1px; }
+  .map-plate { padding-top: 0; }
   .facts dd { font-size: 16px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .top { padding-left: 14px; font-size: 0; }
