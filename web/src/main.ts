@@ -11,7 +11,7 @@ import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
-import { footer, header, listenForKeys, recent, remember, watchSign } from "./frame";
+import { footer, header, listenForKeys, recent, remember } from "./frame";
 import type { Screen } from "./frame";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team, TeamEntry } from "./model";
 
@@ -366,7 +366,6 @@ function render() {
       legend: legend(), zoom: zoom(), showTip, hideTip,
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)),
     footer(frame()));
-  watchSign(app);
   hideTip();
   const tab = app.querySelector<HTMLElement>('nav [aria-current="page"]')!; // on a phone the tabs scroll
   tab.parentElement!.scrollLeft = tab.offsetLeft - (innerWidth - tab.offsetWidth) / 2;

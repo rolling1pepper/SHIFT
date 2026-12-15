@@ -1,7 +1,7 @@
 /** The frame around every screen: the yellow sign, the tabs that stay on top, the board at the bottom and the keys. */
 import { h, s } from "./dom";
 import type { Index, Team } from "./model";
-import { day, plural, title } from "./text";
+import { day, plural } from "./text";
 
 export type Screen = "home" | "map" | "predict" | "tells" | "operator";
 export const SCREENS: readonly [Screen, string, string][] = [
@@ -122,28 +122,11 @@ export function header(o: FrameOptions): HTMLElement[] {
       h("button", { type: "button", class: "action keys-button", "data-key": "keys", onclick: showKeys, title: "Keys (?)", "aria-label": "Keys" },
         h("kbd", { "aria-hidden": "true" }, "?"))));
   const nav = h("nav", { "aria-label": "Screens" },
-    h("a", { class: "crumb", href: "#", tabindex: -1, "aria-hidden": "true", onclick: (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); } },
-      h("b", {}, "SHIFT"), h("span", {}, o.team.name), o.screen !== "home" && h("span", {}, title(o.map))),
     ...SCREENS.map(([id, text, about], i) => h("button", {
       type: "button", "data-key": `screen:${id}`, "aria-current": id === o.screen ? "page" : "false",
       "aria-keyshortcuts": String(i + 1), onclick: () => o.onScreen(id),
     }, h("span", {}, text, h("kbd", { "aria-hidden": "true" }, String(i + 1))), h("small", {}, about))));
   return [sign, nav];
-}
-
-/** Marks the page while the yellow sign is scrolled away, so the tabs show where one is. */
-// Only the tabs change, and never their height: a change of height would move the page and undo the scroll.
-let watched: HTMLElement | null = null;
-const markStuck = () => {
-  const sign = watched?.querySelector(".sign");
-  const stuck = Boolean(sign) && sign!.getBoundingClientRect().bottom <= 0;
-  const nav = watched?.querySelector("nav");
-  if (nav && nav.classList.contains("stuck") !== stuck) nav.classList.toggle("stuck", stuck);
-};
-export function watchSign(app: HTMLElement) {
-  if (!watched) addEventListener("scroll", markStuck, { passive: true });
-  watched = app;
-  markStuck();
 }
 
 export function footer(o: FrameOptions): HTMLElement {
