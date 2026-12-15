@@ -30,7 +30,8 @@ class MapZones:
     def use_floor(self, matches_per_cell, matches):
         """Switch to zones measured on foot over the floor plan traced from where players stood."""
         self.grid = floor_grid(matches_per_cell, matches, self.points)
-        claimed = {self.names.index(f"{s} Site"): site_mask(self.grid, p) for s, p in self.plants_by_site().items()}
+        # Only cells where the spike was planted: a wider area reached into doorways such as C Link on Haven.
+        claimed = {self.names.index(f"{s} Site"): site_mask(self.grid, p, reach=0, close=2) for s, p in self.plants_by_site().items()}
         self.cells = walking_zones(self.grid, self.points, claimed)
         self.floor_matches = matches
         return self

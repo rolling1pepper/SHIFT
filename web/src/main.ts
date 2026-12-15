@@ -15,7 +15,7 @@ import { footer, header, listenForKeys, recent, remember, watchSign } from "./fr
 import type { Screen } from "./frame";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team, TeamEntry } from "./model";
 
-interface State extends Filters { screen: Screen; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
+interface State extends Filters { screen: Screen; scope: "all" | "map"; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
 const TIMES = ["10", "20", "30", "40"];
@@ -42,6 +42,7 @@ let selectedZone: number | null = null;
 let tableOpen = false;
 const state: State = {
   screen: "home",
+  scope: "all", // the overview starts with the strongest read over every map
   time: "20",
   team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "all",
 };
@@ -86,6 +87,7 @@ function repair() {
   if (!here.some((c) => compKey(c.comp) === state.comp)) state.comp = "";
   if (!current()) state.comp = ""; // this patch and composition together have too few matches
   if (!TIMES.includes(state.time)) state.time = "20";
+  if (state.scope !== "map") state.scope = "all";
   if (!current()?.players.some(([pid]) => pid === state.player)) state.player = "";
   if (!["all", "zones", "grid"].includes(state.view)) state.view = "all";
   if (state.view === "grid" && gridOff()) state.view = "zones";
@@ -135,7 +137,7 @@ function opponentPicker() {
   const choice = (t: TeamEntry) => ({ value: t.id, text: t.name, note: plural(t.coverage.matches, "match") });
   // Opponents opened before come first, so going back and forth takes one click.
   const before = recent().filter((id) => id !== state.team).map((id) => teams.find((t) => t.id === id)).filter((t) => t !== undefined);
-  return pick("Opponent", state.team, [...(before.length ? [{ label: "Recent", choices: before.map(choice) }] : []),
+  return pick("Team", state.team, [...(before.length ? [{ label: "Recent", choices: before.map(choice) }] : []),
     ...SAMPLES.map(([label, fits]) => ({ label, choices: teams.filter((t) => fits(t.coverage.matches)).map(choice) }))],
   (id) => void openTeam(id).catch(fail));
 }
@@ -143,12 +145,14 @@ function opponentPicker() {
 // Attack tells is about attack only; the other screens start on defense.
 const openScreen = (screen: Screen) => set({ screen, side: state.screen === "tells" ? "def" : state.side });
 
-/** The map is chosen on the sign, for every screen. On the overview it opens the utility map. */
-const pickMap = (map: string) => set(state.screen === "home" ? { map, screen: "map", view: "all" } : { map });
-const mapPicker = () => select("Map", state.map, mapOptions().map(([map, n]) => [map, title(map), plural(n, "round")]), pickMap);
+/** The map is chosen on the sign, for every screen. The overview can also take every map at once. */
+const allMaps = () => state.screen === "home" && state.scope === "all";
+const pickMap = (map: string) => set(map ? { map, scope: "map" } : { scope: "all" });
+const mapPicker = () => select("Map", allMaps() ? "" : state.map, [...(state.screen === "home" ? [["", "All maps"] as [string, string]] : []),
+  ...mapOptions().map(([map, n]): [string, string, string] => [map, title(map), plural(n, "round")])], pickMap);
 
 const frame = () => ({ index, team, screen: state.screen, map: state.map, opponent: opponentPicker(), mapPicker: mapPicker(),
-  maps: mapOptions(), onScreen: openScreen });
+  maps: mapOptions(), allMaps: allMaps(), onScreen: openScreen });
 
 /** The map keeps readable letters when the window makes it small. */
 const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;
@@ -349,7 +353,7 @@ function render() {
     ...header(frame()),
     ...(filters ? [filters] : []),
     state.screen === "home" ? homeScreen({
-      index, league, maps, team, zoom: zoom(), showTip, hideTip,
+      index, league, maps, team, map: allMaps() ? "" : state.map, zoom: zoom(), showTip, hideTip,
       onOpen: (target) => { set(target); scrollTo(0, 0); },
     }) : state.screen === "predict" ? predictScreen({
       index, league, team, map: state.map, info: maps[state.map]!, player: state.player,

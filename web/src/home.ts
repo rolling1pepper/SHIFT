@@ -14,6 +14,7 @@ export interface HomeOptions {
   league: League;
   maps: Record<string, MapInfo>;
   team: Team;
+  map: string; // "" = every map
   zoom: number;
   onOpen: (target: Target) => void;
   showTip: (target: Element, lines: string[]) => void;
@@ -68,6 +69,12 @@ function setupMap(o: HomeOptions, c: OneSide) {
     binCm: o.index.bin_cm, zoom: Math.max(o.zoom, 1.5), selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip });
 }
 
+/** "7 of 10" for 0.7: a share one can picture as rounds. */
+function inTen(k: number, n: number) {
+  const tenths = Math.round((10 * k) / n);
+  return k === n ? "In every" : tenths >= 10 ? "In nearly every" : `In ${tenths} of 10`;
+}
+
 function feature(o: HomeOptions, c: OneSide) {
   const v = sideVerdict(c), agent = title(c.agent), where = title(c.map), rest = otherSites(o, c);
   const players = c.players.map(([pid]) => o.team.players[pid] ?? pid);
@@ -80,7 +87,7 @@ function feature(o: HomeOptions, c: OneSide) {
     h("span", {}, text, h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(value)}` }))));
   return h("section", { class: `feature${map ? "" : " narrow"}` },
     h("div", { class: "feature-text" },
-      h("h2", {}, `On ${where}, all of ${agent}'s gadgets start on the `, gate(c.site), " side"),
+      h("h2", {}, `${inTen(c.k, c.n)} defense ${c.k === c.n || Math.round((10 * c.k) / c.n) >= 10 ? "round" : "rounds"} on ${where}, ${agent} starts everything on `, gate(c.site)),
       h("div", { class: "versus" },
         versus(c.k / c.n, `${name}: ${c.k} of ${c.n} defense rounds`),
         versus(c.others, `Other teams with ${agent} here` + (c.teams < MIN_TEAMS ? "" : c.above === 0
@@ -112,7 +119,7 @@ function reads(o: HomeOptions, featured: OneSide | undefined): Read[] {
   const best = (found: Read[]) => found.sort((a, b) => RANK[a.verdict] - RANK[b.verdict] || b.strength - a.strength).slice(0, PER_KIND);
 
   const sides = team.one_side.filter((c) => c !== featured).map((c): Read => ({
-    kind: "Defense", where: title(c.map), site: c.site, text: `All of ${title(c.agent)}'s gadgets start on the ${c.site} side`, value: `≈${percent(c.chance)}`, baseline: `other teams ${percent(c.others)}`,
+    kind: "Defense", where: title(c.map), site: c.site, text: `${title(c.agent)} starts everything on ${c.site}`, value: `≈${percent(c.chance)}`, baseline: `other teams ${percent(c.others)}`,
     evidence: `${c.k} of ${c.n} rounds, ${plural(c.matches, "match")}`, verdict: sideVerdict(c), later: laterText(c), strength: c.chance - c.others,
     target: { screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" } }));
   const repeat = team.predictability.repeat.filter((c) => Math.abs(c.index) >= o.league.marked).map((c): Read => ({
@@ -129,7 +136,9 @@ function reads(o: HomeOptions, featured: OneSide | undefined): Read[] {
     kind: "Operator", where: "All maps", text: `${name(c.player)} holds the Operator`, value: `≈${percent(c.chance)}`, baseline: "one of five is 20%",
     evidence: `${c.k} of ${c.n} rounds, ${plural(c.matches, "match")}`, verdict: verdict(c, 0.2), later: laterText(c),
     strength: c.chance, target: { screen: "operator", side: "def", player: "" } }));
-  return [sides, cues, repeat, holders].flatMap(best);
+  // With a map chosen, reads about other maps go; reads over all maps stay.
+  const here = (r: Read) => !o.map || r.where === "All maps" || r.where === title(o.map);
+  return [sides, cues, repeat, holders].map((found) => found.filter(here)).flatMap(best);
 }
 
 /** A line of the departures board. */
@@ -139,11 +148,12 @@ const boardRow = (o: HomeOptions, r: Read, i: number) => h("button", { type: "bu
 
 function board(o: HomeOptions, featured: OneSide | undefined) {
   const found = reads(o, featured);
-  return h("section", { class: "board" }, h("h2", {}, featured ? `More reads on ${o.team.name}` : `Reads on ${o.team.name}`),
+  const on = o.map ? ` on ${title(o.map)}` : "";
+  return h("section", { class: "board" }, h("h2", {}, `${featured ? "More reads" : "Reads"} on ${o.team.name}${on}`),
     ...(found.length ? [h("div", { class: "row head", "aria-hidden": "true" }, ...["Type", "Map", "What to expect", "Site", "Chance", "Compare", "Track record", ""].map((t) => h("span", {}, t))),
       ...found.map((r, i) => boardRow(o, r, i))]
-      : [h("p", { class: "note warn" }, `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. ` +
-        "Attack tells shows what works against every team.")]));
+      : [h("p", { class: "note warn" }, o.map ? `Not enough evidence for ${o.team.name}${on}. Choose All maps for the strongest reads.`
+        : `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. Attack tells shows what works against every team.`)]));
 }
 
 function proof(league: League) {
@@ -170,8 +180,8 @@ function proof(league: League) {
 
 export function homeScreen(o: HomeOptions) {
   const order = (c: OneSide) => [RANK[sideVerdict(c)], c.teams >= MIN_TEAMS ? 0 : 1, c.others - c.chance] as const;
-  const featured = o.team.one_side.filter((c) =>
-    sideVerdict(c) === "confirmed" || (sideVerdict(c) === "untested" && c.chance - c.others >= MIN_FEATURE_LIFT)).sort((a, b) => {
+  const featured = o.team.one_side.filter((c) => (!o.map || c.map === o.map) && (
+    sideVerdict(c) === "confirmed" || (sideVerdict(c) === "untested" && c.chance - c.others >= MIN_FEATURE_LIFT))).sort((a, b) => {
     const [x, y] = [order(a), order(b)];
     return x[1] - y[1] || x[0] - y[0] || x[2] - y[2];
   })[0];

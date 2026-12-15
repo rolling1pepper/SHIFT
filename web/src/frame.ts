@@ -19,7 +19,8 @@ export interface FrameOptions {
   map: string;
   opponent: HTMLElement; // the opponent drop-down
   mapPicker: HTMLElement; // the map drop-down
-  maps: [string, number][]; // the opponent's maps and rounds on each, most played first
+  maps: [string, number][]; // the team's maps and rounds on each, most played first
+  allMaps: boolean; // the overview is over every map
   onScreen: (screen: Screen) => void;
 }
 
@@ -63,7 +64,7 @@ export async function copyLink() {
   }
 }
 
-const KEYS: [string, string][] = [["1 – 5", "Open a screen"], ["/", "Find an opponent"], ["M", "Choose a map"],
+const KEYS: [string, string][] = [["1 – 5", "Open a screen"], ["/", "Find a team"], ["M", "Choose a map"],
   ["L", "Copy the link to this view"], ["T", "Back to the top"], ["?", "Show these keys"], ["Esc", "Close a list or this board"]];
 let keysDialog: HTMLDialogElement | null = null;
 export function showKeys() {
@@ -90,7 +91,7 @@ export function listenForKeys(onScreen: (screen: Screen) => void) {
     if (target.closest("input, textarea, select, [contenteditable], .pick-panel, dialog")) return;
     const screen = SCREENS[Number(e.key) - 1];
     if (screen) onScreen(screen[0]);
-    else if (e.key === "/") openPick("Opponent");
+    else if (e.key === "/") openPick("Team");
     else if (e.key === "m" || e.key === "M") openPick("Map");
     else if (e.key === "l" || e.key === "L") void copyLink();
     else if (e.key === "t" || e.key === "T") scrollTo({ top: 0, behavior: "smooth" });
@@ -109,12 +110,13 @@ export function header(o: FrameOptions): HTMLElement[] {
   const sign = h("header", { class: "sign" },
     h("a", { class: "logo", href: "#", "aria-label": "SHIFT, overview", onclick: (e) => { e.preventDefault(); o.onScreen("home"); } },
       h("h1", {}, "SHIFT")),
-    h("div", { class: "plate opponent" }, o.opponent,
+    h("div", { class: "sign-plate team-plate" }, o.opponent,
       line([String(c.matches), word(c.matches, "match")], [String(c.maps), word(c.maps, "map")],
         [c.rounds.toLocaleString("en"), word(c.rounds, "round")], [span(c), ""])),
-    h("div", { class: "plate map-plate" }, o.mapPicker,
-      o.screen === "home" ? h("p", { class: "facts" }, "Opens the utility map") : line([rounds.toLocaleString("en"), `${word(rounds, "round")} here`])),
-    h("div", { class: "plate actions" },
+    h("div", { class: "sign-plate map-plate" }, o.mapPicker,
+      o.screen === "home" && o.allMaps ? line([String(o.maps.length), `${word(o.maps.length, "map")} with enough rounds`])
+        : line([rounds.toLocaleString("en"), `${word(rounds, "round")} here`])),
+    h("div", { class: "sign-plate actions" },
       h("button", { type: "button", class: "action", "data-key": "copy", onclick: () => void copyLink(), title: "Copy the link to this view (L)" },
         LINK_ICON(), h("span", {}, "Copy link")),
       h("button", { type: "button", class: "action keys-button", "data-key": "keys", onclick: showKeys, title: "Keys (?)", "aria-label": "Keys" },
@@ -171,7 +173,7 @@ export function footer(o: FrameOptions): HTMLElement {
           "this page holds aggregate results only."),
         h("p", { class: "links" }, link(`${SOURCE}/blob/main/docs/METHOD.md`, "The method"), link(SOURCE, "Source code"), h("span", {}, "MIT licence"))),
       h("section", {}, h("h2", {}, "This view"),
-        h("p", {}, "The address keeps the opponent, the map and every filter: send it and the other person sees the same."),
+        h("p", {}, "The address keeps the team, the map and every filter: send it and the other person sees the same."),
         h("div", { class: "buttons" },
           h("button", { type: "button", class: "action", onclick: () => void copyLink() }, LINK_ICON(), "Copy link"),
           h("button", { type: "button", class: "action", onclick: showKeys }, h("kbd", { "aria-hidden": "true" }, "?"), "Keys")))),
