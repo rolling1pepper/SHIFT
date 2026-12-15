@@ -4,6 +4,7 @@ import { h } from "./dom";
 import { iconKey, iconLabel, iconSvg } from "./icons";
 import { drawMap, thumb } from "./map";
 import { TERMS, glossary } from "./glossary";
+import { saveButton } from "./snapshot";
 import type { Term } from "./glossary";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, contextIndex, gridCells, share, shareStep, spots, usualSpot } from "./model";
@@ -209,6 +210,15 @@ function filterBar() {
     (comp) => set({ comp })));
 }
 
+/** The picture of the map on screen, with what was chosen written under the headline. */
+function shot(heading: string, about: string) {
+  const svg = app.querySelector<SVGSVGElement>("main svg.map");
+  if (!svg) return null;
+  const chosen = [team.name, title(state.map), state.side === "def" ? "Defense" : "Attack", PHASES.find((p) => p.id === state.phase)!.label,
+    state.player ? playerName(state.player) : "", state.patch ? `Patch ${state.patch}` : ""].filter(Boolean).join(" · ");
+  return { svg, title: heading, lines: [about, chosen], file: `shift-${team.name}-${state.map}-${state.side}.png`.replace(/[^\w.-]+/g, "-").toLowerCase() };
+}
+
 const habitKey = (s: Spot) => `${s.ability}:${s.zone}`;
 const openHabit = (s: Spot) => set({ ability: s.ability, view: state.view === "all" ? "zones" : state.view }, s.zone);
 /** Placeable spots seen in enough matches. The list and the overview map show the same ones. */
@@ -315,7 +325,7 @@ function overviewCard(found: Spot[]) {
     h("div", { class: "card-head" },
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `Used ${phaseText()}. ${plural(rounds, "round")} with these filters.`)),
-      h("div", { class: "map-controls" }, viewSwitch())),
+      h("div", { class: "map-controls" }, viewSwitch(), shown.length > 0 && saveButton(() => shot(heading, `Used ${phaseText()}. ${plural(rounds, "round")}.`)))),
     !shown.length && h("p", { class: "note warn no-evidence" },
       `Not enough evidence: no placeable was used from the same zone in ${MIN_MATCHES} or more matches.`),
     drawMap({ info, label: heading, values: new Map(), grid: null, markers, binCm: index.bin_cm, zoom: zoom(), selected: null, onSelect: () => {}, showTip, hideTip }),
@@ -341,7 +351,7 @@ function mapCard(found: Spot[]) {
       h("div", {}, h("h2", {}, heading),
         h("p", { class: "muted" }, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}. ` +
           `${plural(sample.rounds, "round")} in ${plural(sample.matches, "match")} with this agent.`)),
-      h("div", { class: "map-controls" }, picker, viewSwitch())),
+      h("div", { class: "map-controls" }, picker, viewSwitch(), saveButton(() => shot(heading, `${title(ability.agent)} on ${title(state.map)}, ${phaseText()}.`)))),
     sample.matches < MIN_MATCHES && h("p", { class: "note warn no-evidence" },
       `Not enough evidence: only ${plural(sample.matches, "match")} with this agent here. Places need ${MIN_MATCHES}.`),
     ability.position_note !== null && h("p", { class: "note" }, ability.position_note),

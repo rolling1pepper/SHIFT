@@ -1,6 +1,7 @@
 /** Start page: the strongest reads on one opponent, each with its evidence and track record. */
 import { gate, h } from "./dom";
 import { term } from "./glossary";
+import { saveButton } from "./snapshot";
 import { iconKey } from "./icons";
 import { drawMap } from "./map";
 import type { Marker } from "./map";
@@ -83,12 +84,13 @@ function feature(o: HomeOptions, c: OneSide) {
   const [there, elsewhere] = [o.league.one_side.payoff.there, o.league.one_side.payoff.elsewhere];
   const record = ([k, n]: [number, number]) => `${k} of ${n}`;
   const map = setupMap(o, c);
+  const lead = `${inTen(c.k, c.n)} defense ${c.k === c.n || Math.round((10 * c.k) / c.n) >= 10 ? "round" : "rounds"} on ${where}, ${agent} starts everything on`;
   const name = o.team.name;
   const versus = (value: number, text: string, quiet = false) => h("div", { class: quiet ? "quiet" : "" }, h("b", {}, percent(value)),
     h("span", {}, text, h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(value)}` }))));
   return h("section", { class: `feature${map ? "" : " narrow"}` },
     h("div", { class: "feature-text" },
-      h("h2", {}, `${inTen(c.k, c.n)} defense ${c.k === c.n || Math.round((10 * c.k) / c.n) >= 10 ? "round" : "rounds"} on ${where}, ${agent} starts everything on `, gate(c.site)),
+      h("h2", {}, `${lead} `, gate(c.site)),
       h("div", { class: "versus" },
         versus(c.k / c.n, `${name}: ${c.k} of ${c.n} defense rounds`),
         versus(c.others, `Other teams with ${agent} here` + (c.teams < MIN_TEAMS ? "" : c.above === 0
@@ -104,7 +106,13 @@ function feature(o: HomeOptions, c: OneSide) {
     h("div", { class: "advice" },
       h("p", {}, h("strong", {}, "Playing against them"), `${list(rest)} ${rest.length > 1 ? "start" : "starts"} without ${agent}'s gadgets in most rounds. You can choose the site before the round begins.`,
         h("br"), h("button", { type: "button", class: "link", "data-key": "feature",
-          onclick: () => o.onOpen({ screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" }) }, "Open on the utility map")),
+          onclick: () => o.onOpen({ screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" }) }, "Open on the utility map"),
+        map && saveButton(() => ({
+          svg: map as SVGSVGElement, file: `shift-${o.team.name}-${c.map}.png`.replace(/[^\w.-]+/g, "-").toLowerCase(),
+          title: `${o.team.name}. ${lead} ${c.site}`,
+          lines: [`${c.k} of ${c.n} defense rounds (${percent(c.k / c.n)}); other teams with ${agent} here: ${percent(c.others)}.`,
+            `${LABELS[v]}${laterText(c)}. Careful estimate for the next round: ${percent(c.chance)}.`],
+        }), "Save as image", true)),
       h("p", {}, h("strong", {}, "If this is your team"), `The setup itself is a fair bet. Over all teams a one-sided start changes rounds won by ${points(there!.change)} points when the attack comes to it and ` +
         `${points(elsewhere!.change)} when it goes elsewhere. The danger is being known: then the opponent picks the side. Break the pattern${always ? `; it was unbroken in ${always} of ${plural(c.matches, "match")}` : ""}.`),
       h("p", {}, h("strong", {}, "What it is based on"), `Each bar above is a round, each column a match. Counted: rounds with at least two different gadgets in the buy phase or the first 5 s. Played by ${list(players)}. ` +
