@@ -43,14 +43,14 @@ other teams.
 The utility map opens with every repeated placeable on one floor plan (our own icons, signs that fill up with the
 share of rounds); a click opens one ability by zone, and a 3 m grid shows finer positions. Choose an opponent, map, side, time, player, patch or composition;
 numbers are always "k of n rounds" with the number of matches. The floor plans are our own:
-`pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. Nothing seen in fewer than 3 matches is exported.
+`pipeline/floor.py` traces them from where players stood, summed over matches, and no official map art is used. A zone is the floor one reaches first on foot from its callout, so zone borders stop at walls. Nothing seen in fewer than 3 matches is exported.
 
 The next screen is the predictability index: which defenders repeat their setups more or less often than others on the same
 ability and map, each player's usual setup with the chance to see it again, and how often such claims came true on later
 matches. Method and numbers: `docs/FINDINGS.md`, section 4.
 
 Then come attack tells: which site a team's early utility points to, weighed against what all other teams do after
-the same cue. Over 1,428 cues we promised 68% and it happened in 68% of later rounds; the usual split gives 45%.
+the same cue. Over 1,410 cues we promised 67% and it happened in 68% of later rounds; the usual split gives 44%.
 
 The last screen is the Operator: how often the opponent has it, who holds it, where they stand at 10–40 s, where the weapon goes
 when the holder dies or survives, and what it changes in a round on average.

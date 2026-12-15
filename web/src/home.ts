@@ -59,7 +59,7 @@ function setupMap(o: HomeOptions, c: OneSide) {
     const cells = gridCells(o.team, filters, s.ability, o.index.bin_cm);
     const [name, x, y] = info.zones[s.zone]!;
     return {
-      key: `${s.ability}:${s.zone}`, icon: iconKey(ability.function), share: share(s), at: usualSpot(cells, info.zones, s.zone) ?? info.labels[s.zone] ?? [x, y],
+      key: `${s.ability}:${s.zone}`, icon: iconKey(ability.function), share: share(s), at: usualSpot(cells, info.zone_shapes[s.zone] ?? []) ?? info.labels[s.zone] ?? [x, y],
       lines: [`${ability.label}, ${name}`, `${s.rounds} of ${s.of.rounds} rounds (${percent(share(s))})`, ...(ability.position_note ? [ability.position_note] : [])],
       onPick: () => o.onOpen({ screen: "map", view: "zones", ...filters, ability: s.ability }),
     };

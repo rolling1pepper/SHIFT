@@ -1,14 +1,13 @@
 /** Floor plans traced from where players really stood (pipeline/floor.py). No official map art. */
 import { s } from "./dom";
 import { iconPath } from "./icons";
-import { shareStep, spread, zoneShapes } from "./model";
+import { shareStep, spread } from "./model";
 import type { Cell, MapInfo, Point } from "./model";
 
 const SIZE = 1000;
 const PAD = 16;
 const MARKER = 19; // half the side of a sign
 const NAME = 12; // font size of a zone name
-const FAR = 50_000; // cm: zone shapes are cut by the floor outline, not by a radius
 
 export interface ZoneValue { share: number; lines: string[] }
 /** One habit drawn on the overview: a sign that fills up with the share of rounds, and a plate with the number. */
@@ -54,11 +53,13 @@ export function drawMap(o: MapOptions): SVGElement {
 
   const written: { x: number; y: number; half: number }[] = [];
   const points = o.info.zones.map(([, x, y]) => turn([x, y]));
-  zoneShapes(points, FAR).forEach((shape, i) => {
+  // Zones come from the pipeline: a place belongs to the callout one reaches first on foot, so borders never cross a wall.
+  o.info.zone_shapes.forEach((rings, i) => {
     // Callouts at the very same point are one zone: the pipeline counts it under the first name.
     const twins = points.flatMap(([x, y], j) => (x === points[i]![0] && y === points[i]![1] ? [j] : []));
     const spot = o.info.labels[i];
-    if (twins[0] !== i || !spot) return; // no label point: nobody ever stood in this zone
+    if (twins[0] !== i || !spot || !rings.length) return; // no label point: nobody ever stood in this zone
+    const shape = path(rings.map((ring) => ring.map(turn)));
     const name = twins.map((j) => o.info.zones[j]![0]).join(" / ");
     const value = o.values.get(i);
     const step = o.grid || o.markers ? 0 : shareStep(value?.share ?? 0);
@@ -66,7 +67,7 @@ export function drawMap(o: MapOptions): SVGElement {
     const tip = () => o.showTip(label, lines);
     const label = s("g", { class: `label on-${step}${value ? " used" : ""}` });
     areas.append(s("path", {
-      d: path([shape]), class: `zone step-${step}${o.selected === i ? " selected" : ""}`,
+      d: shape, "fill-rule": "evenodd", class: `zone step-${step}${o.selected === i ? " selected" : ""}`,
       ...(value ? { tabindex: 0, role: "button", "data-key": `zone:${i}`, "aria-label": lines.join(", ") } : {}),
       onpointerenter: tip, onpointerleave: o.hideTip, onfocus: tip, onblur: o.hideTip,
       onclick: () => value && o.onSelect(i),
@@ -76,7 +77,7 @@ export function drawMap(o: MapOptions): SVGElement {
         o.onSelect(i);
       },
     }));
-    borders.append(s("path", { d: path([shape]), class: o.selected === i ? "selected" : "" }));
+    borders.append(s("path", { d: shape, class: o.selected === i ? "selected" : "" }));
 
     const [cx, cy] = px(turn(spot));
     const showShare = value !== undefined && !o.grid && step >= 2;
@@ -100,8 +101,8 @@ export function drawMap(o: MapOptions): SVGElement {
     labels.append(label);
   });
 
-  for (const [letter, ring] of Object.entries(o.info.site_areas)) {
-    sites.append(s("path", { d: path([ring.map(turn)]) }, s("title", {}, `Plant area ${letter}`)));
+  for (const [letter, rings] of Object.entries(o.info.site_areas)) {
+    sites.append(s("path", { d: path(rings.map((ring) => ring.map(turn))), "fill-rule": "evenodd" }, s("title", {}, `Plant area ${letter}`)));
   }
 
   const cells = [...(o.grid ?? [])].sort((a, b) => b.casts - a.casts);

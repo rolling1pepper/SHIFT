@@ -32,7 +32,8 @@ def main():
     if a.step in ("export", "all"):
         print("export", flush=True)
         dataset = load_dataset(a.rounds, a.data)
-        zones = build_zones(dataset.rounds, json.loads(a.maps.read_text(encoding="utf-8")))
+        zones = build_zones(dataset.rounds, json.loads(a.maps.read_text(encoding="utf-8")), dataset.floor,
+                            dataset.map_matches)
         export(dataset, zones, a.out)
 
 

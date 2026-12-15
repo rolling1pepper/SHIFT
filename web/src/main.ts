@@ -5,6 +5,7 @@ import { iconKey, iconLabel, iconSvg } from "./icons";
 import { drawMap } from "./map";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, contextIndex, gridCells, share, shareStep, spots, usualSpot } from "./model";
+import { pick } from "./pick";
 import { predictScreen } from "./predict";
 import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
@@ -110,13 +111,9 @@ async function openTeam(id: string) {
   }
 }
 
-function dropdown(label: string, options: HTMLElement[], onPick: (value: string) => void) {
-  return h("label", { class: "field" }, h("span", {}, label),
-    h("select", { "data-key": label, onchange: (e) => onPick((e.target as HTMLSelectElement).value) }, ...options));
-}
-
-function select(label: string, value: string, options: [string, string][], onPick: (value: string) => void) {
-  return dropdown(label, options.map(([id, text]) => h("option", { value: id, selected: id === value }, text)), onPick);
+/** [value, text, note]: the note (such as the number of rounds) stands at the right of the list. */
+function select(label: string, value: string, options: [string, string, string?][], onPick: (value: string) => void) {
+  return pick(label, value, [{ choices: options.map(([v, text, note]) => ({ value: v, text, ...(note ? { note } : {}) })) }], onPick);
 }
 
 function segmented(label: string, value: string, options: [string, string][], onPick: (value: string) => void) {
@@ -132,8 +129,8 @@ const SAMPLES: [string, (matches: number) => boolean][] = [
   ["5 or more matches", (n) => n >= 5], ["3 or 4 matches", (n) => n === 3 || n === 4], ["1 or 2 matches: little to show", (n) => n < 3]];
 function opponentPicker() {
   const teams = [...index.teams].sort((a, b) => a.name.localeCompare(b.name));
-  return dropdown("Opponent", SAMPLES.map(([label, fits]) => h("optgroup", { label }, ...teams.filter((t) => fits(t.coverage.matches))
-    .map((t) => h("option", { value: t.id, selected: t.id === state.team }, t.name)))), (id) => void openTeam(id).catch(fail));
+  return pick("Opponent", state.team, SAMPLES.map(([label, fits]) => ({ label, choices: teams.filter((t) => fits(t.coverage.matches))
+    .map((t) => ({ value: t.id, text: t.name, note: plural(t.coverage.matches, "match") })) })), (id) => void openTeam(id).catch(fail));
 }
 
 const SCREENS = [["home", "Overview", "The strongest reads"], ["map", "Utility map", "Where their gadgets go"], ["predict", "Predictability", "Who repeats a setup"],
@@ -159,20 +156,20 @@ const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;
 
 function filterBar() {
   const here = slices();
-  const withRounds = (text: string, n: number) => `${text} (${plural(n, "round")})`;
+  const withRounds = (text: string, n: number): [string, string] => [text, plural(n, "round")];
   // Only slices with enough matches exist, so every choice offered here has data behind it.
   const patches = here.filter((c) => c.patch && compKey(c.comp) === state.comp).sort((a, b) => b.patch.localeCompare(a.patch, "en", { numeric: true }));
   const comps = here.filter((c) => c.comp.length && c.patch === state.patch).sort((a, b) => b.rounds - a.rounds);
   const players = tally((current()?.players ?? []).map(([pid, , n]): [string, number] => [pid, n]));
-  const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, withRounds(title(map), n)]), (map) => set({ map }));
+  const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, ...withRounds(title(map), n)]), (map) => set({ map }));
   const player = select("Player", state.player, [["", "All players"],
-    ...players.map(([pid, n]): [string, string] => [pid, withRounds(playerName(pid), n)])], (player) => set({ player }));
+    ...players.map(([pid, n]): [string, string, string] => [pid, ...withRounds(playerName(pid), n)])], (player) => set({ player }));
   if (state.screen === "operator") {
     const played = new Set(players.map(([pid]) => pid));
     const holders = team.operator.holders.filter((p) => played.has(p.player)).sort((a, b) => b.k - a.k);
     return h("div", { class: "filters" }, map, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
-      select("Holder", state.player, [["", "Everyone"], ...holders.map((p): [string, string] =>
-        [p.player, `${playerName(p.player)} (${plural(p.k, "Operator round")})`])], (pid) => set({ player: pid })));
+      select("Holder", state.player, [["", "Everyone"], ...holders.map((p): [string, string, string] =>
+        [p.player, playerName(p.player), plural(p.k, "Operator round")])], (pid) => set({ player: pid })));
   }
   if (state.screen === "tells") return h("div", { class: "filters" }, map);
   if (state.screen === "predict") return h("div", { class: "filters" }, map, player);
@@ -181,9 +178,9 @@ function filterBar() {
     segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
     player,
     select("Patch", state.patch, [["", "All patches"],
-      ...patches.map((c): [string, string] => [c.patch, withRounds(c.patch, c.rounds)])], (patch) => set({ patch })),
+      ...patches.map((c): [string, string, string] => [c.patch, ...withRounds(c.patch, c.rounds)])], (patch) => set({ patch })),
     select("Composition", state.comp, [["", "All compositions"],
-      ...comps.map((c): [string, string] => [compKey(c.comp), withRounds(c.comp.map(title).join(", "), c.rounds)])],
+      ...comps.map((c): [string, string, string] => [compKey(c.comp), ...withRounds(c.comp.map(title).join(", "), c.rounds)])],
     (comp) => set({ comp })));
 }
 
@@ -230,9 +227,8 @@ function abilityPicker(found: Spot[]) {
     const used = found.filter((s) => offered.some(([id]) => id === s.ability));
     state.ability = (used.find((s) => isPlaceable(s.ability)) ?? used[0])?.ability ?? offered[0]?.[0] ?? "";
   }
-  return dropdown("Ability", agents.map(([agent, n]) => h("optgroup", { label: `${title(agent)} (${plural(n, "round")})` },
-    ...offered.filter(([, a]) => a.agent === agent).map(([id, a]) =>
-      h("option", { value: id, selected: id === state.ability }, a.function ? `${a.label} (${a.function})` : a.label)))),
+  return pick("Ability", state.ability, agents.map(([agent, n]) => ({ label: `${title(agent)}, ${plural(n, "round")}`,
+    choices: offered.filter(([, a]) => a.agent === agent).map(([id, a]) => ({ value: id, text: a.label, ...(a.function ? { note: a.function } : {}) })) })),
   (ability) => set({ ability, view: state.view === "all" ? "zones" : state.view }));
 }
 
@@ -281,7 +277,7 @@ function overviewCard(found: Spot[]) {
     const [, x, y] = info.zones[s.zone]!;
     return {
       key: habitKey(s), icon: iconKey(ability.function), share: share(s), onPick: () => openHabit(s),
-      at: usualSpot(cells, info.zones, s.zone) ?? info.labels[s.zone] ?? [x, y],
+      at: usualSpot(cells, info.zone_shapes[s.zone] ?? []) ?? info.labels[s.zone] ?? [x, y],
       lines: [`${ability.label}, ${zoneName(s.zone)}`, `${s.rounds} of ${s.of.rounds} rounds (${percent(share(s))})`,
         `${title(ability.agent)}: ${names(s)}, ${plural(s.matches, "match")}`,
         ...(ability.position_note !== null ? [ability.position_note] : [])],

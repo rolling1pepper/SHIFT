@@ -15,7 +15,8 @@ plans for 86% prepares for the wrong thing.
 usable: 1,983 valid maps and 40,623 rounds of 160 teams. We use ability casts, kills, plants, inventories and player positions. Sessions GRID marks as invalid,
 substitutes and restarted rounds are removed.
 
-- **Zones.** A position belongs to the nearest callout. "A Site" style callouts are moved to where the spike is really planted.
+- **Zones.** A position belongs to the callout one reaches first on foot over the floor plan, so a zone never reaches through a wall.
+  "A Site" style callouts are moved to where the spike is really planted. Callouts are public points, not areas: the borders are ours.
 - **Floor plans** are our own: the outline of every place where players stood, summed over matches. No official map art.
 - **Setup** = every placeable ability a defender used in the buy phase or the first 5 seconds.
 
@@ -32,13 +33,13 @@ The numbers on screen then use all matches. Nothing seen in fewer than 3 matches
 
 | Claim | Tested | Promised | Happened | Without the claim |
 |---|---|---|---|---|
-| Early utility gives the site away | 1,428 | 68% | 68% | 45%, the team's usual share |
-| A player's usual setup comes back | 512 | 52% | 51% | – |
-| Every gadget starts on one side | 62 | 64% | 61% | 46%, other teams |
+| Early utility gives the site away | 1,410 | 67% | 68% | 44%, the team's usual share |
+| A player's usual setup comes back | 508 | 53% | 51% | – |
+| Every gadget starts on one side | 57 | 65% | 63% | 46%, other teams |
 | Who holds the Operator | 316 | 28% | 30% | 20%, one of five |
 | How often they have the Operator | 466 | 19% | 21% | 19%, other teams |
 
-A player who repeats setups more or less than others keeps doing so: 160 of 211 differences (76%) pointed the same way later.
+A player who repeats setups more or less than others keeps doing so: 167 of 224 differences (75%) pointed the same way later.
 
 ## What we left out
 
@@ -62,12 +63,12 @@ Is that a mistake? Over all teams, no. A one-sided start wins about 2 points mor
 goes elsewhere, with equal gadgets and money. It is a fair bet until the opponent knows. Then they choose the site. So: keep the setup, but break it
 in some rounds.
 
-The search was not aimed at Cloud9. It runs for every team and reports 78 such cases in 54 teams.
+The search was not aimed at Cloud9. It runs for every team and reports 71 such cases in 50 teams.
 
 ## Limits
 
 - Positions are the caster's. For thrown devices the app says that the map shows the throw, not the landing spot.
-- Zones are approximate, floor plans are flat, and a map with few matches has a rough outline.
+- Zone borders are drawn by us, floor plans are flat, and a map with few matches has a rough outline.
 - Attack tells count only rounds with a plant, and most of their signal comes from the map, not from the team.
 - Teams with few matches get few claims. The app says so instead of guessing.
 - "The opponent will choose the other site" is our reasoning, not a measurement.

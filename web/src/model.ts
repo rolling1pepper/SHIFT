@@ -26,7 +26,8 @@ export interface MapInfo {
   sites: Record<string, Point>;
   floor: Point[][]; // outlines of the floor and of the holes in it
   labels: (Point | null)[]; // where to write each zone's name
-  site_areas: Record<string, Point[]>;
+  zone_shapes: Point[][][]; // per zone: rings for an even-odd fill; a zone reaches as far as one can walk to it first
+  site_areas: Record<string, Point[][]>; // rings: the floor around the plants, holes included
   floor_matches: number;
 }
 export interface Context {
@@ -190,11 +191,21 @@ export function gridCells(team: Team, f: Filters, ability: string, binCm: number
 }
 
 /** Where in its zone a habit usually sits: the busiest grid cell there, or null when the grid cannot tell. */
-export function usualSpot(cells: Cell[], zones: MapInfo["zones"], zone: number): Point | null {
-  const nearest = (c: Cell) => zones.reduce((best, [, x, y], i) =>
-    Math.hypot(x - c.x, y - c.y) < Math.hypot(zones[best]![1] - c.x, zones[best]![2] - c.y) ? i : best, 0);
-  const top = cells.filter((c) => nearest(c) === zone).sort((a, b) => b.casts - a.casts)[0];
+export function usualSpot(cells: Cell[], shape: Point[][]): Point | null {
+  const top = cells.filter((c) => inside([c.x, c.y], shape)).sort((a, b) => b.casts - a.casts)[0];
   return top ? [top.x, top.y] : null;
+}
+
+/** Even-odd test: is the point inside these rings? */
+export function inside([x, y]: Point, rings: Point[][]): boolean {
+  let odd = false;
+  for (const ring of rings) {
+    ring.forEach(([x0, y0], k) => {
+      const [x1, y1] = ring[(k + 1) % ring.length]!;
+      if ((y0 > y) !== (y1 > y) && x < x0 + ((y - y0) / (y1 - y0)) * (x1 - x0)) odd = !odd;
+    });
+  }
+  return odd;
 }
 
 /** Push overlapping markers apart until every pair is `gap` away, keeping them inside the drawing. */
@@ -220,37 +231,6 @@ export function spread(points: Point[], gap: number, width: number, height: numb
     if (!moved) break;
   }
   return out;
-}
-
-/**
- * Zone shapes: the area closer to this callout than to any other (the rule the pipeline uses to
- * assign positions), cut off at `radius` around the callout.
- */
-export function zoneShapes(points: Point[], radius: number): Point[][] {
-  return points.map(([px, py], i) => {
-    let shape: Point[] = Array.from({ length: 40 }, (_, k) => {
-      const angle = (k / 40) * 2 * Math.PI;
-      return [px + radius * Math.cos(angle), py + radius * Math.sin(angle)];
-    });
-    points.forEach(([qx, qy], j) => {
-      if (i === j || (qx === px && qy === py)) return;
-      const nx = qx - px, ny = qy - py;
-      const limit = (qx * qx + qy * qy - px * px - py * py) / 2;
-      const beyond = ([x, y]: Point) => x * nx + y * ny - limit; // <= 0: closer to this callout
-      const next: Point[] = [];
-      shape.forEach((a, k) => {
-        const b = shape[(k + 1) % shape.length]!;
-        const da = beyond(a), db = beyond(b);
-        if (da <= 0) next.push(a);
-        if (da <= 0 !== db <= 0) {
-          const t = da / (da - db);
-          next.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
-        }
-      });
-      shape = next;
-    });
-    return shape;
-  });
 }
 
 /** Colour step 0-5. The scale is fixed, so colours mean the same for every team and filter. */

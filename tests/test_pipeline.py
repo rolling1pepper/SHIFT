@@ -189,13 +189,48 @@ def test_floor_needs_three_matches_and_drops_stray_islands():
     assert grid.mask.sum() == 400
 
 
-def test_floor_plan(zones):
+def test_floor_plan():
     cells = {(i, j): 5 for i in range(-10, 190) for j in range(-10, 10)}
     plants = [(x, y) for x in (0, 300, 9000) for y in (-200, 0, 200)] + [(9200, 100)]
-    plan = floor_plan(zones["testmap"], cells, 20, plants)
+    callouts = [callout("A", "Site", 2000, 0), callout("A", "Main", 1000, 0), callout("B", "Site", 10000, 0),
+                callout("Mid", "Top", 5000, 0)]
+    plan = floor_plan(MapZones("testmap", callouts, plants).use_floor(cells, 20))
     assert len(plan["floor"]) == 1 and set(plan["site_areas"]) == {"A", "B"}
     assert all(-500 <= x <= 9500 and -500 <= y <= 500 for x, y in plan["labels"])
+    assert all(len(shape) == 1 and len(shape[0]) >= 4 for shape in plan["zone_shapes"])
     check_aggregate({"testmap": {"zones": [], "sites": {}, **plan}}, SCHEMAS["maps"])
+
+
+def walled_floor():
+    """Two rooms side by side with a wall between them, joined by a door far to the south."""
+    cells = {(i, j): 5 for i in range(0, 41) for j in range(0, 40)}
+    for i in range(19, 22):
+        for j in range(5, 40):
+            del cells[(i, j)]
+    return cells
+
+
+def test_zones_are_measured_on_foot():
+    # "West" is nearer in a straight line to the east room's north end, but the wall is in the way.
+    callouts = [callout("A", "Site", 500, 1800), callout("West", "Room", 900, 1900), callout("East", "Room", 1600, 300),
+                callout("B", "Site", 1900, 1800)]
+    plants = [(500, 1800), (510, 1800), (500, 1810), (1900, 1800), (1910, 1800), (1900, 1810)]
+    z = MapZones("testmap", callouts, plants)
+    assert z.zone(1150, 1900) == "West Room"  # straight line, through the wall
+    z.use_floor(walled_floor(), 20)
+    assert z.zone(1150, 1900) == "B Site"  # on foot: the east room
+    assert z.zone(900, 1900) == "West Room"
+
+
+def test_zone_shapes_share_their_borders():
+    from pipeline.floor import walking_zones, zone_shapes
+    grid = floor_grid(walled_floor(), 20, np.array([[500.0, 1800.0]]))
+    points = np.array([[500.0, 1800.0], [1000.0, 300.0], [1900.0, 1800.0]])
+    shapes = zone_shapes(grid, walking_zones(grid, points), 3)
+    corners = [{tuple(p) for ring in shape for p in ring} for shape in shapes]
+    # Where two zones meet, their outlines use the very same corners.
+    assert corners[0] & corners[1] and corners[1] & corners[2]
+    assert sum(len(ring) for shape in shapes for ring in shape) < 60  # straight borders, not staircases
 
 
 def test_restarted_round_counts_once():

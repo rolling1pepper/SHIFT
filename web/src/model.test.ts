@@ -1,6 +1,6 @@
 // Synthetic data only: no licensed data in the repository.
 import { describe, expect, it } from "vitest";
-import { agentSample, contextIndex, gridCells, shareStep, spots, spread, usualSpot, zoneShapes } from "./model";
+import { agentSample, contextIndex, gridCells, shareStep, spots, spread, usualSpot } from "./model";
 import type { Ability, Context, Filters, Team } from "./model";
 
 const ability = (agent: string): Ability =>
@@ -56,17 +56,13 @@ it("grid cells add up players and chosen phases", () => {
   expect(gridCells(team, { ...all, phase: "early" }, "trapwire", 300)[0]!.casts).toBe(1);
 });
 
-it("zone shapes stop halfway between callouts", () => {
-  const [left] = zoneShapes([[0, 0], [10, 0]], 8);
-  expect(Math.max(...left!.map((p) => p[0]))).toBeCloseTo(5);
-  expect(Math.min(...left!.map((p) => p[0]))).toBeCloseTo(-8);
-});
-
 it("a habit sits in the busiest cell of its own zone", () => {
-  const zones: [string, number, number][] = [["A", 0, 0], ["B", 1000, 0]];
+  const square = (x0: number, x1: number): [number, number][] => [[x0, -50], [x1, -50], [x1, 50], [x0, 50]];
+  const a = [square(0, 500)], b = [square(500, 1000)];
   const cells = [{ x: 100, y: 0, casts: 2 }, { x: 200, y: 0, casts: 5 }, { x: 900, y: 0, casts: 9 }];
-  expect(usualSpot(cells, zones, 0)).toEqual([200, 0]);
-  expect(usualSpot(cells.slice(0, 2), zones, 1)).toBeNull();
+  expect(usualSpot(cells, a)).toEqual([200, 0]);
+  expect(usualSpot(cells.slice(0, 2), b)).toBeNull();
+  expect(usualSpot(cells, [square(0, 1000), square(150, 250)])).toEqual([900, 0]); // a hole leaves out 200
 });
 
 it("overlapping markers are pushed apart and stay inside", () => {

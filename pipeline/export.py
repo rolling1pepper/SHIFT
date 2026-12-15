@@ -13,7 +13,6 @@ from .sniper import POSSESSION
 from .sniper import build as build_operator
 from .tells import build as build_tells
 from .utility import coverage, team_utility, unknown_abilities
-from .zones import plants_by_map
 
 GAME_ID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-")
 TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
@@ -25,7 +24,7 @@ _TEAM = {"id": None, "name": None, "coverage": _COVERAGE}
 _BANDS = dict.fromkeys(("claims", "rounds", "promised", "happened"))
 _TRACK = {**dict.fromkeys(("tested", "rounds", "promised", "happened", "raw", "prior")), "calibration": _BANDS}
 SCHEMAS = {
-    "maps": {IDS: {"zones": None, "sites": {IDS: None}, "floor": None, "labels": None,
+    "maps": {IDS: {"zones": None, "sites": {IDS: None}, "floor": None, "labels": None, "zone_shapes": None,
                    "site_areas": {IDS: None}, "floor_matches": None}},
     "index": {"teams": _TEAM, "abilities": {IDS: {"agent": None, "label": None, "placement": None, "function": None,
                                                   "throw_origin": None, "position_note": None}},
@@ -100,11 +99,10 @@ def export(dataset, zones, out_dir, log=print):
     unknown = unknown_abilities(dataset.rounds)
     if unknown:
         raise ValueError(f"abilities missing from pipeline/abilities.py: {sorted(unknown)}")
-    plants = plants_by_map(dataset.rounds)
     _write(out_dir / "maps.json", {m: {
         "zones": [[name, round(x), round(y)] for name, (x, y) in zip(z.names, z.points)],
         "sites": {s: [round(v) for v in c] for s, c in z.sites.items()},
-        **floor_plan(z, dataset.floor[m], dataset.map_matches[m], plants[m])} for m, z in zones.items()}, "maps")
+        **floor_plan(z)} for m, z in zones.items()}, "maps")
     claims, league = build_predictability(dataset.rounds, zones)
     tells, league["tells"] = build_tells(dataset.rounds, zones)
     operator, league["operator"] = build_operator(dataset.rounds, zones)
