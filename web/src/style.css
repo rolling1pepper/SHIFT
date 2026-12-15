@@ -26,17 +26,17 @@ nav :focus-visible, .board :focus-visible, .columns :focus-visible, .pick-panel 
 /* A site letter, like a gate number. */
 .site { display: inline-grid; place-items: center; min-width: 1.36em; height: 1.36em; padding: .12em .16em 0; background: var(--ink); color: var(--sign); font-weight: 800; line-height: 1; }
 
-/* The sign is ruled into the same five columns as the tabs below it: name, opponent (two columns), map, actions. */
-.sign { position: relative; z-index: 30; background: var(--sign); padding: 0 var(--gutter); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); min-height: 96px; }
-.logo { display: flex; align-items: center; padding: 0 16px; text-decoration: none; min-width: 0; }
+/* The sign: everything starts on the same left line as the page below it. Plates are as wide as their words. */
+.sign { position: relative; z-index: 30; background: var(--sign); padding: 0 var(--gutter); display: flex; align-items: stretch; min-height: 100px; }
+.logo { display: flex; align-items: center; padding: 6px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
 h1 { position: relative; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; flex: none; }
-/* The word is cut along the middle and the lower half has moved; pointing at it puts the halves back together. */
+/* The word is cut along the middle and the lower half has moved; pointing at it puts the halves back together.
+   The halves overlap by a hair, so no light line shows where they meet. */
 h1::before, h1::after { content: "SHIFT"; position: absolute; inset: 0; color: var(--ink); }
-h1::before { clip-path: inset(-10% -10% 50% -10%); }
-h1::after { clip-path: inset(50% -10% -10% -10%); transform: translateX(.16em); transition: transform .25s ease-out; }
+h1::before { clip-path: inset(-10% -10% 49.5% -10%); }
+h1::after { clip-path: inset(49.5% -10% -10% -10%); transform: translateX(.16em); transition: transform .25s ease-out; }
 .logo:hover h1::after, .logo:focus-visible h1::after { transform: none; }
-.sign-plate { display: grid; align-content: center; gap: 2px; padding: 10px 16px 9px; border-left: 1px solid var(--ink); min-width: 0; }
-.team-plate { grid-column: span 2; }
+.sign-plate { display: grid; align-content: center; gap: 2px; padding: 12px clamp(22px, 2.6vw, 44px) 11px; border-left: 2px solid var(--ink); min-width: 0; flex: 0 1 auto; }
 .sign .field { border: 0; padding: 0; min-width: 0; }
 .sign .field > span { color: var(--ink); font-size: 14px; }
 .sign .pick { justify-self: start; max-width: 100%; }
@@ -46,32 +46,31 @@ h1::after { clip-path: inset(50% -10% -10% -10%); transform: translateX(.16em); 
 .facts { margin: 0; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 14px; min-width: 0; }
 .facts span { white-space: nowrap; }
 .facts b { font-size: 16px; font-weight: 800; }
-.actions { display: flex; align-items: center; gap: 6px; }
-.action { display: flex; align-items: center; justify-content: center; gap: 9px; height: 40px; padding: 3px 14px 0; border: 0; cursor: pointer; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; }
-.actions .action:first-child { flex: 1 1 auto; min-width: 0; }
+.actions { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-right: 0; border-left: 0; flex: none; }
+.action { display: flex; align-items: center; justify-content: center; gap: 9px; height: 40px; padding: 3px 16px 0; border: 0; cursor: pointer; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; }
 .action:hover { background: var(--data); }
 .action .icon { color: var(--sign); stroke-width: 2; flex: none; }
 .keys-button { width: 40px; padding: 0; flex: none; }
 kbd { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: .15em .35em 0; border: 1.5px solid currentColor; font: 700 12px/1 "Overpass Variable", sans-serif; }
 .action kbd { color: var(--sign); border-color: var(--sign); font-size: 14px; }
 
-/* The tabs stay at the top of the window. Once the sign has gone, they also say whose page this is. Their height never changes. */
-nav { position: sticky; top: 0; z-index: 20; background: var(--ink); padding: 0 var(--gutter); display: flex; }
-nav button { flex: 1 1 0; min-width: 0; height: 64px; display: grid; align-content: center; background: none; border: 0; border-left: 1px solid #444946; color: #fff; text-align: left; padding: 3px 16px 0; cursor: pointer; font-size: 18px; font-weight: 700; line-height: 1.25; }
-nav button > span { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+/* The tabs: words on a black band from edge to edge. The current one is white with a yellow bar, like the lit line of a sign.
+   They stay at the top of the window; once the sign has gone, they also say whose page this is. Their height never changes. */
+nav { position: sticky; top: 0; z-index: 20; background: var(--ink); padding: 0 var(--gutter); display: flex; gap: clamp(20px, 3vw, 56px); }
+nav button { position: relative; flex: none; height: 64px; display: grid; align-content: center; background: none; border: 0; color: #c9cfca; text-align: left; padding: 3px 0 0; cursor: pointer; font-size: 18px; font-weight: 700; line-height: 1.25; }
+nav button > span { display: flex; align-items: baseline; gap: 8px; }
 nav button kbd { min-width: 0; height: auto; padding: 0; border: 0; color: #6f7671; font-size: 11px; font-weight: 600; }
+nav small { color: #8d948f; white-space: nowrap; }
+nav button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: transparent; }
+nav button:hover { color: #fff; }
+nav button:hover::after { background: #5b615d; }
 nav button:hover kbd, nav button:focus-visible kbd { color: #b3bab5; }
-nav button:last-child { border-right: 1px solid #444946; }
-nav small { color: #b3bab5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-nav button:hover { background: #2a2e2b; }
-nav [aria-current="page"], nav [aria-current="page"]:hover { background: var(--ground); color: var(--ink); border-color: var(--ground); }
-nav [aria-current="page"] small { color: var(--ink-2); }
-nav [aria-current="page"] kbd { color: #8d948f; }
-.on-home nav [aria-current="page"] { background: var(--sign); border-color: var(--sign); }
-.on-home nav [aria-current="page"] small { color: var(--ink); }
-nav :focus-visible { outline-offset: -4px; }
+nav [aria-current="page"], nav [aria-current="page"]:hover { color: #fff; }
+nav [aria-current="page"]::after { background: var(--sign); }
+nav [aria-current="page"] small { color: #c9cfca; }
+nav :focus-visible { outline-offset: -2px; }
 .crumb { display: none; }
-nav.stuck .crumb { display: flex; flex: 0 1 auto; min-width: 0; max-width: 34%; margin-right: 12px; color: var(--ink); background: var(--sign); text-decoration: none; font-weight: 750; white-space: nowrap; }
+nav.stuck .crumb { display: flex; flex: 0 1 auto; min-width: 0; margin-right: clamp(0px, 1vw, 16px); color: var(--ink); background: var(--sign); text-decoration: none; font-weight: 750; white-space: nowrap; }
 .crumb > * { display: flex; align-items: center; padding: 3px 12px 0; overflow: hidden; text-overflow: ellipsis; }
 .crumb > * + * { border-left: 1px solid var(--ink); }
 .crumb b { font-weight: 900; letter-spacing: -.01em; }
@@ -342,17 +341,15 @@ tr.selected td { font-weight: 750; background: #fff; }
   .row > :nth-child(8) { grid-area: 1 / 5; }
 }
 @media (max-width: 980px) {
-  /* Two rows: the name and the actions, then the opponent and the map side by side. */
-  .sign { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-areas: "logo actions" "opponent map"; min-height: 0; }
-  .logo { grid-area: logo; padding: 10px 0 8px; }
-  .actions { grid-area: actions; justify-content: end; border: 0; padding-right: 0; }
-  .actions .action:first-child { flex: none; }
-  .team-plate { grid-area: opponent; grid-column: auto; padding-left: 0; border-left: 0; }
+  /* Two rows: the name and the actions, then the team and the map side by side. */
+  .sign { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-areas: "logo actions" "team map"; column-gap: 20px; min-height: 0; }
+  .logo { grid-area: logo; margin: 0; padding: 14px 0 10px; }
+  .actions { grid-area: actions; justify-self: end; }
+  .team-plate { grid-area: team; }
   .map-plate { grid-area: map; }
-  .sign-plate { border-top: 1px solid var(--ink); }
-  .actions.sign-plate { border-top: 0; }
+  .sign-plate { padding: 10px 0 9px; border-left: 0; border-top: 2px solid var(--ink); }
   nav { overflow-x: auto; scrollbar-width: none; }
-  nav button { flex: none; height: 48px; white-space: nowrap; }
+  nav button { height: 48px; white-space: nowrap; }
   nav small, nav kbd, nav.stuck .crumb { display: none; }
   .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .filters .field { padding: 8px 18px 6px 0; margin: 0; border: 0; min-width: 0; max-width: 100%; }
@@ -366,10 +363,11 @@ tr.selected td { font-weight: 750; background: #fff; }
 @media (max-width: 560px) {
   h1 { font-size: 34px; }
   .sign .pick-button { font-size: 22px; height: 36px; padding-right: 24px; }
-  .sign-plate { padding-left: 10px; padding-right: 0; }
   .facts { gap: 0 10px; font-size: 13px; }
   .facts b { font-size: 14px; }
   .actions .action:first-child { padding: 3px 10px 0; }
+  .sign { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "logo actions" "team team" "map map"; }
+  .map-plate { border-top-width: 1px; }
   .facts dd { font-size: 16px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .top { padding-left: 14px; font-size: 0; }
