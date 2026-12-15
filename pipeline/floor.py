@@ -289,11 +289,8 @@ def label_points(grid, points, zone):
     return out
 
 
-def site_mask(grid, plants, reach=SITE_REACH, close=3):
-    """The floor around nearly all plants on one site, as grid cells: it follows the walls and leaves out boxes.
-
-    `reach` cells around the plants are added; with 0 only the cells with a plant count, closed over small gaps.
-    """
+def site_mask(grid, plants):
+    """The floor around nearly all plants on one site, as grid cells: it follows the walls and leaves out boxes."""
     plants = np.asarray(plants, dtype=float)
     away = np.hypot(*(plants - np.median(plants, axis=0)).T)
     near = plants[away <= np.quantile(away, SITE_PLANTS)]
@@ -301,8 +298,8 @@ def site_mask(grid, plants, reach=SITE_REACH, close=3):
     idx = np.floor(near / FLOOR_CM).astype(int) - grid.origin
     inside = (idx >= 0).all(axis=1) & (idx < grid.mask.shape).all(axis=1)
     hit[tuple(idx[inside].T)] = True
-    area = (ndimage.binary_dilation(hit, _disk(reach)) if reach else hit) & grid.mask
-    return ndimage.binary_closing(area, _disk(close)) & grid.mask
+    area = ndimage.binary_dilation(hit, _disk(SITE_REACH)) & grid.mask
+    return ndimage.binary_closing(area, _disk(3)) & grid.mask
 
 
 def site_area(grid, plants):

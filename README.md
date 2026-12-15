@@ -37,8 +37,9 @@ npm install
 npm run dev      # or: npm run build, npm test
 ```
 The app opens with an overview: the strongest read on the opponent with its evidence, more reads from every screen, and how often each kind
-of claim came true. For Cloud9 GC it finds that all of Cypher's gadgets start on the C side of Haven in 30 of 35 rounds, against 41% for
-other teams.
+of claim came true. For Cloud9 GC it finds that on Lotus every Viper gadget starts on the B side in <!--n:c9.lotus.k-->33 of
+<!--n:c9.lotus.n-->47 defense rounds, against <!--n:c9.lotus.others-->15% for other teams; it is not yet confirmed on later matches.
+Why it is not Haven: [METHOD.md](docs/METHOD.md#why-the-headline-is-not-haven).
 
 The utility map opens with every repeated placeable on one floor plan (our own icons, signs that fill up with the
 share of rounds); a click opens one ability by zone, and a 3 m grid shows finer positions. Choose an opponent, map, side, time, player, patch or composition;
@@ -50,10 +51,13 @@ ability and map, each player's usual setup with the chance to see it again, and 
 matches. Method and numbers: `docs/FINDINGS.md`, section 4.
 
 Then come attack tells: which site a team's early utility points to, weighed against what all other teams do after
-the same cue. Over 1,397 cues we promised 67% and it happened in 68% of later rounds; the usual split gives 44%.
+the same cue. Over <!--n:tells.tested-->1,397 cues we promised <!--n:tells.promised-->67% and it happened in <!--n:tells.happened-->68% of later rounds; the usual split gives <!--n:tells.usual-->44%.
 
 The last screen is the Operator: how often the opponent has it, who holds it, where they stand at 10–40 s, where the weapon goes
 when the holder dies or survives, and what it changes in a round on average.
+
+Numbers in this README and in `docs/METHOD.md` are checked against the pipeline: `python tools/doc_numbers.py`
+(`--write` puts the current ones in).
 
 ## Build the public site
 `python tools/build_site.py` builds `web/dist` and then checks every file: only expected files and fields, no match ids or

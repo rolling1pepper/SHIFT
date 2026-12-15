@@ -11,8 +11,8 @@ plans for 86% prepares for the wrong thing.
 
 ## Data
 
-857 VALORANT series from the hackathon data set (VCT Americas 2025, Masters 2025, Game Changers 2025 and 2026), of which 817 are
-usable: 1,983 valid maps and 40,623 rounds of 160 teams. We use ability casts, kills, plants, inventories and player positions. Sessions GRID marks as invalid,
+857 VALORANT series from the hackathon data set (VCT Americas 2025, Masters 2025, Game Changers 2025 and 2026), of which <!--n:data.matches-->817 are
+usable: <!--n:data.maps-->1,983 valid maps and <!--n:data.rounds-->40,623 rounds of <!--n:data.teams-->160 teams. We use ability casts, kills, plants, inventories and player positions. Sessions GRID marks as invalid,
 substitutes and restarted rounds are removed.
 
 - **Zones.** A position belongs to the callout one reaches first on foot over the floor plan, so a zone never reaches through a wall.
@@ -25,7 +25,7 @@ substitutes and restarted rounds are removed.
 1. **Learn** from the first 60% of a team's or player's matches. Whole matches are split, never rounds of one match.
 2. **Compare** with a fair baseline: other players on the same ability and map, other teams after the same cue, or the team's own habit.
 3. **Be careful.** Small samples are pulled toward that baseline. How strongly is also decided on the earlier matches.
-4. **Score** the claim on the remaining 40%, and show that result next to it: confirmed, unclear, not confirmed or not tested yet.
+4. **Score** the claim on the remaining 40%, and show that result next to it: confirmed, unclear, not confirmed or not yet confirmed (too few later rounds).
 
 The numbers on screen then use all matches. Nothing seen in fewer than 3 matches is exported.
 
@@ -33,13 +33,17 @@ The numbers on screen then use all matches. Nothing seen in fewer than 3 matches
 
 | Claim | Tested | Promised | Happened | Without the claim |
 |---|---|---|---|---|
-| Early utility gives the site away | 1,397 | 67% | 68% | 44%, the team's usual share |
-| A player's usual setup comes back | 516 | 57% | 56% | – |
-| Every gadget starts on one side | 53 | 65% | 62% | 44%, other teams |
-| Who holds the Operator | 316 | 28% | 30% | 20%, one of five |
-| How often they have the Operator | 466 | 19% | 21% | 19%, other teams |
+| Early utility gives the site away | <!--n:tells.tested-->1,397 | <!--n:tells.promised-->67% | <!--n:tells.happened-->68% | <!--n:tells.usual-->44%, the team's usual share |
+| A player's usual setup comes back | <!--n:usual.tested-->516 | <!--n:usual.promised-->57% | <!--n:usual.happened-->56% | – |
+| Every gadget starts on one side | <!--n:side.tested-->53 | <!--n:side.promised-->65% | <!--n:side.happened-->62% | <!--n:side.others-->44%, other teams |
+| Who holds the Operator | <!--n:holders.tested-->316 | <!--n:holders.promised-->28% | <!--n:holders.happened-->30% | 20%, one of five |
+| How often they have the Operator | <!--n:buys.tested-->466 | <!--n:buys.promised-->19% | <!--n:buys.happened-->21% | <!--n:buys.others-->19%, other teams |
 
-A player who repeats setups more or less than others keeps doing so: 179 of 228 differences (79%) pointed the same way later.
+A player who repeats setups more or less than others keeps doing so: <!--n:index.held-->179 of <!--n:index.tested-->228 differences
+(<!--n:index.share-->79%) pointed the same way later.
+
+Every number above, and every marked number in this file and the README, is checked against the pipeline's output by
+`tools/doc_numbers.py`.
 
 ## What we left out
 
@@ -52,18 +56,35 @@ These ideas sounded good and failed the same test, so they are not in the app:
 - a sniper's favourite spot as a forecast, staying in place after a kill, dying after a flash.
 
 We also corrected ourselves. Our first study said an Operator brings the defense's first fight forward by 1.8 seconds. It had dropped rounds
-with early deaths; with every round it is 1.3 seconds (95% interval 0.5 to 2.0).
+with early deaths; with every round it is <!--n:op.first-->1.3 seconds (95% interval <!--n:op.first_low-->0.5 to <!--n:op.first_high-->2.0).
 
 ## The Cloud9 insight
 
-**On Haven, Cloud9 GC start with all of Cypher's gadgets on the C side in 30 of 35 defense rounds (86%).** Other teams do it in 41%, and none
-of 66 teams with enough rounds does it more often. The first two matches gave a careful promise of 53%. It then happened in 19 of 19 rounds.
+**On Lotus, Cloud9 GC start with every Viper gadget on the B side in <!--n:c9.lotus.k-->33 of <!--n:c9.lotus.n-->47 defense
+rounds (<!--n:c9.lotus.share-->70%), over <!--n:c9.lotus.matches-->7 matches.** Other teams with Viper there do it in
+<!--n:c9.lotus.others-->15%, and none of <!--n:c9.lotus.teams-->40 teams with enough rounds does it more often. Careful estimate for the
+next round: <!--n:c9.lotus.chance-->54%.
 
-Is that a mistake? Over all teams, no. A one-sided start wins about 2 points more rounds when the attack comes to the gadgets and loses about 2 when it
-goes elsewhere, with equal gadgets and money. It is a fair bet until the opponent knows. Then they choose the site. So: keep the setup, but break it
-in some rounds.
+**Not yet confirmed on later matches.** In Cloud9's earlier matches the pattern was not yet strong enough for a claim, so there was
+nothing to score on the later ones. The app marks it "not yet confirmed".
 
-The search was not aimed at Cloud9. It runs for every team and reports 71 such cases in 50 teams.
+Is the setup a mistake? Over all teams, no. A one-sided start wins about <!--n:side.there-->2 points more rounds when the attack comes to
+the gadgets and loses about <!--n:side.elsewhere-->1 when it goes elsewhere, with equal gadgets and money. It is a fair bet until the
+opponent knows. Then they choose the site. So: keep the setup, but break it in some rounds.
+
+The search was not aimed at Cloud9. It runs for every team and reports <!--n:side.cases-->65 such cases in <!--n:side.teams-->47 teams.
+
+### Why the headline is not Haven
+
+An earlier version led with Cypher on Haven: every gadget on the C side in 30 of 35 rounds, and 19 of 19 on later matches. It does not
+survive a change of zones. We first gave each place to the callout one reaches first on foot. Checked against the official minimaps, that
+gave up to 61% of a site's plant area to a neighbouring callout, so the floor where the spike is planted now belongs to its site. The
+rule was chosen on those map checks over all teams, before we looked at Cloud9 again, and no track record above got clearly worse with it.
+
+With it, the Cypher read is <!--n:c9.haven.k-->26 of <!--n:c9.haven.n-->35 (<!--n:c9.haven.share-->74%, other teams
+<!--n:c9.haven.others-->37%) and the earlier matches no longer give a claim to test. The difference is one Trapwire at the door from B
+Site to C Link: the player stands where the spike is planted on B, and GRID gives the player's position, not the device's. Which side it
+belongs to cannot be told from these data, so a read that depends on it does not lead.
 
 ## Limits
 
@@ -73,6 +94,8 @@ The search was not aimed at Cloud9. It runs for every team and reports 71 such c
 - Teams with few matches get few claims. The app says so instead of guessing.
 - "The opponent will choose the other site" is our reasoning, not a measurement.
 - For one-sided starts, the strength of the pull was made more careful after we saw a first result that promised too much.
+- A read can hang on one device near a zone border, as the Haven read did. Placing devices by the aim of the cast is not done yet; if
+  it is, its rule and settings will be fixed before looking at the results.
 
 ## Run it yourself
 

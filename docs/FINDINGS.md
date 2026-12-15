@@ -263,11 +263,21 @@ insight as self-scouting of Cloud9's recorded matches and position the tool for 
 agent used in the buy phase or the first 5 s is in the zones of one bomb site. Agents with at least two gadgets: Chamber, Cypher,
 Killjoy, Veto, Viper, Vyse. Only rounds with at least two different gadgets count. Positions are the caster's.
 
-**The Cloud9 insight (Cloud9 GC, Haven, defense, Cypher played by sarie):** every gadget starts on the C side in **30 of 35
-rounds (86%)** over 4 matches: 5/9, 6/7, 9/9, 10/10. Other teams with Cypher there: 41%. None of 66 teams with >= 25 rounds does it
-more often. From the first two matches the method promised 53%; it happened in 19 of 19 later rounds. Careful estimate: 69%.
-- Rounds won: 8 of 10 when the attack went to C, 9 of 22 when it went elsewhere. Too few to prove anything.
-- The case was not picked by hand: the same search runs for every team and reports 78 cases in 54 teams.
+**The Cloud9 insight (Cloud9 GC, Lotus, defense, Viper played by sarie), zones as of Dec 15:** every gadget starts on the B side in
+**33 of 47 rounds (70%)** over 7 matches. Other teams with Viper there: 15%. None of 40 teams with enough rounds does it more often.
+Careful estimate: 54%. **Not yet confirmed on later matches:** the earlier matches gave no claim, so nothing was scored.
+- The search was not aimed at Cloud9: it runs for every team and reports 65 cases in 47 teams.
+
+**Robustness: the former headline (Haven, Cypher) does not survive the zone change.** Under the earlier zones (nearest callout on foot)
+Cypher started every gadget on the C side in 30 of 35 rounds (86%; 5/9, 6/7, 9/9, 10/10), other teams 41%, none of 66 teams more
+often; from the first two matches the method promised 53% and it happened in 19 of 19 later rounds (78 cases in 54 teams over all
+teams). On Dec 15 the zones were checked against the official minimaps (`docs/DATA.md`) and the floor where the spike is planted was
+given to its site. Then: 26 of 35 (74%; 5/9, 4/7, 9/9, 8/10), other teams 37%, and no early claim to test. The difference is one
+Trapwire at the door from B Site to C Link (was "C Link" in 6 rounds, now "B Site" in 9): the caster stands on B's plant area, and GRID
+gives the caster's position only. The rule was chosen on the map check over all teams; no track record got clearly worse
+(tells 67% → 68%, usual setups 57% → 56%, one-sided starts 65% → 62%, index 179 of 228). Narrowing the rule afterwards was tried, did not
+change Cloud9, and was dropped because it would have been a choice made after seeing a result. Placing devices by the aim of the cast is
+not done; if it is, its rule and settings are fixed before looking at the results.
 
 **Does the method hold?** Claims from the first 60% of matches (>= 15 rounds, >= 2 matches), at least 50% and 10 points above other teams:
 62 claims, 1,208 later rounds: promised 64%, happened 61%, other teams 46%. The plain count would have promised 77%.

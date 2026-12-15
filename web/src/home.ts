@@ -28,7 +28,7 @@ const PER_KIND = 2;
 const MAX_MARKERS = 6;
 
 type Verdict = "confirmed" | "failed" | "mixed" | "untested";
-const LABELS: Record<Verdict, string> = { confirmed: "✓ Confirmed on later matches", failed: "✕ Not confirmed on later matches", mixed: "Unclear on later matches", untested: "Not tested yet" };
+const LABELS: Record<Verdict, string> = { confirmed: "✓ Confirmed on later matches", failed: "✕ Not confirmed on later matches", mixed: "Unclear on later matches", untested: "Not yet confirmed on later matches" };
 const RANK: Record<Verdict, number> = { confirmed: 0, mixed: 1, untested: 1, failed: 2 };
 
 /** Confirmed = later rounds came closer to the promise than to what would be expected without the read. */
@@ -96,7 +96,8 @@ function feature(o: HomeOptions, c: OneSide) {
         h("div", { class: "matches" }, ...c.by_match.map(([k, n], i) => h("div", { class: "match" },
           h("div", { class: "ticks", "aria-hidden": "true" }, ...Array.from({ length: n }, (_, j) => h("i", { class: n - j <= k ? "hit" : "" }))),
           h("small", {}, h("strong", {}, `${k}/${n}`), i === 0 ? " first" : i === c.by_match.length - 1 ? " last" : "")))),
-        h("p", {}, badge(v, laterText(c)), c.early !== null && h("small", {}, `From the first matches we would have promised ${percent(c.early)}.`),
+        h("p", {}, badge(v, laterText(c)), c.early !== null ? h("small", {}, `From the first matches we would have promised ${percent(c.early)}.`)
+          : h("small", {}, "The earlier matches were not enough for a claim, so nothing was scored on the later ones."),
           h("small", {}, `Careful estimate for the next round: ${percent(c.chance)}.`)))),
     map,
     h("div", { class: "advice" },
