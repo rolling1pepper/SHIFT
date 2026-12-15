@@ -10,10 +10,12 @@ import { predictScreen } from "./predict";
 import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
-import { day, percent, plural, title } from "./text";
+import { percent, plural, title } from "./text";
+import { footer, header, listenForKeys, remember, watchSign } from "./frame";
+import type { Screen } from "./frame";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
 
-interface State extends Filters { screen: "home" | "map" | "predict" | "tells" | "operator"; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
+interface State extends Filters { screen: Screen; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
 
 const DEFAULT_TEAM = "3429"; // Cloud9 GC
 const TIMES = ["10", "20", "30", "40"];
@@ -105,6 +107,7 @@ async function openTeam(id: string) {
     const next = await getJson<Team>(`teams/${id}.json`);
     if (request !== lastRequest) return; // a later choice won
     team = next;
+    remember(id);
     set({ team: id });
   } finally {
     if (request === lastRequest) app.classList.remove("loading");
@@ -133,23 +136,15 @@ function opponentPicker() {
     .map((t) => ({ value: t.id, text: t.name, note: plural(t.coverage.matches, "match") })) })), (id) => void openTeam(id).catch(fail));
 }
 
-const SCREENS = [["home", "Overview", "The strongest reads"], ["map", "Utility map", "Where their gadgets go"], ["predict", "Predictability", "Who repeats a setup"],
-  ["tells", "Attack tells", "Which site comes next"], ["operator", "Operator", "Who holds it and where"]] as const;
-const word = (n: number, text: string) => plural(n, text).replace(/^\d+ /, "");
+// Attack tells is about attack only; the other screens start on defense.
+const openScreen = (screen: Screen) => set({ screen, side: state.screen === "tells" ? "def" : state.side });
 
-function topBar() {
-  const c = team.coverage;
-  const fact = (value: string, label: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
-  return h("header", {},
-    h("div", { class: "sign" }, h("h1", {}, "SHIFT"), opponentPicker(),
-      h("dl", { class: "facts" }, fact(String(c.matches), word(c.matches, "match")), fact(String(c.maps), word(c.maps, "map")),
-        fact(c.rounds.toLocaleString("en"), word(c.rounds, "round")), fact(c.first === c.last ? day(c.last) : `${day(c.first, c.last)} to ${day(c.last)}`, "played"))),
-    h("nav", {}, ...SCREENS.map(([id, text, about]) => h("button", {
-      type: "button", "data-key": `screen:${id}`, "aria-current": id === state.screen ? "page" : "false",
-      // Attack tells is about attack only; the other screens start on defense.
-      onclick: () => set({ screen: id, side: state.screen === "tells" ? "def" : state.side }),
-    }, text, h("small", {}, about)))));
-}
+/** The map is chosen on the sign, for every screen. On the overview it opens the utility map. */
+const pickMap = (map: string) => set(state.screen === "home" ? { map, screen: "map", view: "all" } : { map });
+const mapPicker = () => select("Map", state.map, mapOptions().map(([map, n]) => [map, title(map), plural(n, "round")]), pickMap);
+
+const frame = () => ({ index, team, screen: state.screen, map: state.map, opponent: opponentPicker(), mapPicker: mapPicker(),
+  maps: mapOptions(), onMap: pickMap, onScreen: openScreen, onTeam: (id: string) => void openTeam(id).catch(fail) });
 
 /** The map keeps readable letters when the window makes it small. */
 const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;
@@ -161,19 +156,18 @@ function filterBar() {
   const patches = here.filter((c) => c.patch && compKey(c.comp) === state.comp).sort((a, b) => b.patch.localeCompare(a.patch, "en", { numeric: true }));
   const comps = here.filter((c) => c.comp.length && c.patch === state.patch).sort((a, b) => b.rounds - a.rounds);
   const players = tally((current()?.players ?? []).map(([pid, , n]): [string, number] => [pid, n]));
-  const map = select("Map", state.map, mapOptions().map(([map, n]) => [map, ...withRounds(title(map), n)]), (map) => set({ map }));
   const player = select("Player", state.player, [["", "All players"],
     ...players.map(([pid, n]): [string, string, string] => [pid, ...withRounds(playerName(pid), n)])], (player) => set({ player }));
   if (state.screen === "operator") {
     const played = new Set(players.map(([pid]) => pid));
     const holders = team.operator.holders.filter((p) => played.has(p.player)).sort((a, b) => b.k - a.k);
-    return h("div", { class: "filters" }, map, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
+    return h("div", { class: "filters" }, segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
       select("Holder", state.player, [["", "Everyone"], ...holders.map((p): [string, string, string] =>
         [p.player, playerName(p.player), plural(p.k, "Operator round")])], (pid) => set({ player: pid })));
   }
-  if (state.screen === "tells") return h("div", { class: "filters" }, map);
-  if (state.screen === "predict") return h("div", { class: "filters" }, map, player);
-  return h("div", { class: "filters" }, map,
+  if (state.screen === "tells") return null;
+  if (state.screen === "predict") return h("div", { class: "filters" }, player);
+  return h("div", { class: "filters" },
     segmented("Side", state.side, SIDES, (side) => set({ side: side as Side })),
     segmented("When", state.phase, PHASES.map((p) => [p.id, p.label]), (phase) => set({ phase: phase as State["phase"] })),
     player,
@@ -341,20 +335,15 @@ function showTip(target: Element, lines: string[]) {
 }
 function hideTip() { tip.hidden = true; }
 
-const footer = () => h("footer", { class: "muted" },
-  h("p", {}, "Match data: GRID and Riot Games, provided by Cloud9 for the Sky's The Limit 2026 hackathon. This page shows aggregate results only; " +
-    "places and habits need at least 3 matches. Callout names: valorant-api.com. Typeface: Overpass, SIL Open Font License."),
-  h("p", {}, "SHIFT is not endorsed by Riot Games, Cloud9, GRID or JetBrains. VALORANT is a trademark of Riot Games, Inc. ",
-    h("a", { href: "https://github.com/rolling1pepper/SHIFT" }, "Source code and method")));
-
 function render() {
   const focused = document.activeElement?.getAttribute("data-key");
   repair();
   const found = state.screen === "map" ? spots(team, state, index.abilities) : [];
   app.className = state.screen === "home" ? "on-home" : "";
+  const filters = state.screen === "home" ? null : filterBar();
   app.replaceChildren(
-    topBar(),
-    ...(state.screen === "home" ? [] : [filterBar()]),
+    ...header(frame()),
+    ...(filters ? [filters] : []),
     state.screen === "home" ? homeScreen({
       index, league, maps, team, zoom: zoom(), showTip, hideTip,
       onOpen: (target) => { set(target); scrollTo(0, 0); },
@@ -368,7 +357,8 @@ function render() {
       timeControl: segmented("Second of the round", state.time, TIMES.map((t) => [t, t]), (time) => set({ time })),
       legend: legend(), zoom: zoom(), showTip, hideTip,
     }) : h("main", {}, state.view === "all" ? overviewCard(found) : mapCard(found), habitList(found)),
-    footer());
+    footer(frame()));
+  watchSign(app);
   hideTip();
   const tab = app.querySelector<HTMLElement>('nav [aria-current="page"]')!; // on a phone the tabs scroll
   tab.parentElement!.scrollLeft = tab.offsetLeft - (innerWidth - tab.offsetWidth) / 2;
@@ -390,6 +380,7 @@ const openAddress = () => openTeam(index.teams.some((t) => t.id === state.team) 
 
 async function start() {
   readAddress();
+  listenForKeys((screen) => { openScreen(screen); scrollTo(0, 0); });
   [index, maps, league] = await Promise.all([getJson<Index>("index.json"), getJson<Record<string, MapInfo>>("maps.json"),
     getJson<League>("league.json")]);
   await openAddress();
