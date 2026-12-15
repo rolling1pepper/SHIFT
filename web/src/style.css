@@ -348,7 +348,10 @@ thead th { border-bottom: 1px solid var(--ink); }
 .proof td { vertical-align: middle; }
 tr.selected td { font-weight: 750; background: #fff; }
 
-.tip { position: fixed; top: 0; left: 0; z-index: 5; pointer-events: none; display: grid; max-width: 290px; padding: 9px 13px 7px; background: var(--ink); color: #fff; font-size: 15px; }
+/* A small board with a yellow edge, like the drop-down lists, and a pointer to what it is about. */
+.tip { position: fixed; top: 0; left: 0; z-index: 40; pointer-events: none; display: grid; max-width: 290px; padding: 9px 13px 7px; background: var(--ink); color: #fff; font-size: 15px; border-top: 4px solid var(--sign); box-shadow: 0 10px 24px rgb(20 22 21 / .25); }
+.tip::after { content: ""; position: absolute; left: var(--arrow, 50%); top: 100%; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+.tip.below::after { top: auto; bottom: 100%; margin-bottom: 4px; border: 8px solid transparent; border-bottom-color: var(--sign); border-top: 0; }
 .tip[hidden] { display: none; }
 .tip span { color: #c9cfca; }
 

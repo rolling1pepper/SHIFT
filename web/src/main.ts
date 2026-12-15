@@ -351,8 +351,11 @@ function showTip(target: Element, lines: string[]) {
   tip.hidden = false;
   const box = target.getBoundingClientRect();
   const left = Math.min(Math.max(8, box.left + box.width / 2 - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - 8);
-  const above = box.top - tip.offsetHeight - 8;
-  tip.style.transform = `translate(${left}px, ${above > 8 ? above : box.bottom + 8}px)`;
+  const above = box.top - tip.offsetHeight - 12, below = above <= 8;
+  tip.classList.toggle("below", below);
+  // The pointer stands over the middle of the thing pointed at, wherever the box itself had to move.
+  tip.style.setProperty("--arrow", `${Math.min(Math.max(14, box.left + box.width / 2 - left), tip.offsetWidth - 14)}px`);
+  tip.style.transform = `translate(${left}px, ${below ? box.bottom + 12 : above}px)`;
 }
 function hideTip() { tip.hidden = true; }
 
