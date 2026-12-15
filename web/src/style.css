@@ -65,7 +65,10 @@ h1::after { clip-path: inset(var(--cut) .16em -10% -10%); transform: translateX(
 .facts b { font-size: 16px; font-weight: 800; }
 .actions { display: flex; align-items: center; gap: 6px; margin-left: auto; padding-right: 0; border-left: 0; flex: none; }
 .action { display: flex; align-items: center; justify-content: center; gap: 9px; height: 40px; padding: 3px 16px 0; border: 0; cursor: pointer; background: var(--ink); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; }
-.action:hover { background: var(--data); }
+/* Hover stays in the sign's colours: a black button on yellow turns white, on black it turns yellow. Blue is for data only. */
+.action:hover { background: #fff; color: var(--ink); }
+.action:hover .icon { color: var(--ink); }
+.action:hover kbd { color: var(--ink); border-color: var(--ink); }
 .action .icon { color: var(--sign); stroke-width: 2; flex: none; }
 .keys-button { width: 40px; padding: 0; flex: none; }
 kbd { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; padding: .15em .35em 0; border: 1.5px solid currentColor; font: 700 12px/1 "Overpass Variable", sans-serif; }
@@ -271,7 +274,7 @@ main.home { display: block; padding: 0; }
 .feature.narrow .advice { grid-column: auto; }
 .advice strong { display: block; font-size: 19px; font-weight: 800; }
 .link { background: var(--ink); color: #fff; border: 0; padding: 12px 18px 9px; cursor: pointer; font-weight: 700; margin-top: 12px; }
-.link:hover { background: var(--data); }
+.link:hover { background: #fff; color: var(--ink); }
 
 .board { background: var(--ink); color: #fff; padding-top: 30px; padding-bottom: 36px; --ink-2: #b3bab5; --ok: #6fdca8; --bad: #ff9c8f; }
 .board h2 { margin-bottom: 12px; font-size: 30px; }
@@ -326,7 +329,7 @@ footer::before { content: ""; position: absolute; z-index: -1; right: 0; bottom:
 .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .columns .action { background: #2a2e2b; }
-.columns .action:hover { background: var(--data); }
+.columns .action:hover { background: var(--sign); color: var(--ink); }
 .legal { margin-top: 28px; padding-top: 12px; border-top: 1px solid #444946; color: #8d948f; font-size: 14px; }
 
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 40; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 11px 18px 9px; border-left: 6px solid var(--sign); font-weight: 700; box-shadow: 0 10px 26px rgb(20 22 21 / .3); animation: rise .2s ease-out; }
