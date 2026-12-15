@@ -3,6 +3,8 @@ import "./style.css";
 import { h } from "./dom";
 import { iconKey, iconLabel, iconSvg } from "./icons";
 import { drawMap, thumb } from "./map";
+import { TERMS, glossary } from "./glossary";
+import type { Term } from "./glossary";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, contextIndex, gridCells, share, shareStep, spots, usualSpot } from "./model";
 import { pick } from "./pick";
@@ -22,7 +24,7 @@ const TIMES = ["10", "20", "30", "40"];
 const LIST_LENGTH = 10;
 const SIDES: [Side, string][] = [["def", "Defense"], ["att", "Attack"]];
 const PHASES: { id: Phase | "any"; label: string; text: string }[] = [
-  { id: "setup", label: "Setup", text: "in the buy phase or the first 5 s" },
+  { id: "setup", label: "Setup", text: "in the setup: the buy phase or the first 5 s" },
   { id: "early", label: "5–20 s", text: "5–20 s into the round" },
   { id: "mid", label: "After 20 s", text: "after 20 s, before any plant" },
   { id: "post", label: "After plant", text: "after the plant" },
@@ -31,7 +33,14 @@ const PHASES: { id: Phase | "any"; label: string; text: string }[] = [
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const tip = h("div", { class: "tip", role: "status", hidden: true });
-document.body.append(tip);
+document.body.append(tip, glossary());
+// One listener for every explained word on every screen.
+const termAt = (e: Event) => (e.target as Element | null)?.closest?.<HTMLElement>("[data-term]");
+for (const kind of ["pointerover", "focusin"]) addEventListener(kind, (e) => {
+  const el = termAt(e);
+  if (el) showTip(el, [TERMS[el.dataset.term as Term]]);
+});
+for (const kind of ["pointerout", "focusout"]) addEventListener(kind, (e) => { if (termAt(e)) hideTip(); });
 
 let index: Index;
 let maps: Record<string, MapInfo>;

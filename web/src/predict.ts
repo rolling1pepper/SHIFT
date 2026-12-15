@@ -1,6 +1,7 @@
 /** Second screen: how predictable each defender is, what to expect from them, and how often such claims came true. */
 import { calibrationChart } from "./chart";
 import { h } from "./dom";
+import { term } from "./glossary";
 import { iconKey, iconSvg } from "./icons";
 import type { Index, League, MapInfo, RepeatClaim, Team, UsualClaim } from "./model";
 import { percent, plural, points, title } from "./text";
@@ -62,7 +63,7 @@ function repeatCard(o: PredictOptions) {
     h("h2", {}, "Who repeats the same setup"),
     h("p", { class: "muted" }, "How often a defender uses a placeable from exactly the same zones as in the round before, " +
       "compared with all other players on the same ability and map. All their matches in the data, with any team."),
-    h("div", { class: "legend" }, h("span", {}, h("i", { class: "key own" }), "this player (careful estimate)"),
+    h("div", { class: "legend" }, h("span", {}, h("i", { class: "key own" }), "this player (", term("careful estimate", "careful"), ")"),
       h("span", {}, h("i", { class: "key others" }), "other players")),
     group("More predictable than others", "The setup from the last round comes back more often than with other players.", up),
     group("Harder to read than others", "The setup from the last round comes back less often than with other players.", down),
@@ -112,7 +113,7 @@ function adaptationCard(league: League) {
     h("h2", {}, "How defenders adapt between rounds"),
     h("p", { class: "muted" }, "All teams together. Share of rounds with the same setup, against the same setups in random order. " +
       "We checked single players too: their reactions were not stable, so there is no personal version."),
-    h("table", {}, h("thead", {}, h("tr", {}, ...["Situation", "Seen", "Chance", "Difference", "Rounds"].map((t) => h("th", {}, t)))),
+    h("table", {}, h("thead", {}, h("tr", {}, ...["Situation", "Seen", term("Chance", "chance"), "Difference", "Rounds"].map((t) => h("th", {}, t)))),
       h("tbody", {}, ...QUESTIONS.map(([id, when, answer]) => {
         const a = league.adaptation[id]!;
         return h("tr", {}, h("td", {}, h("strong", {}, when), h("small", {}, answer)), h("td", {}, percent(a.observed)),

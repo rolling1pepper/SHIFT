@@ -1,5 +1,6 @@
 /** Start page: the strongest reads on one opponent, each with its evidence and track record. */
 import { gate, h } from "./dom";
+import { term } from "./glossary";
 import { iconKey } from "./icons";
 import { drawMap } from "./map";
 import type { Marker } from "./map";
@@ -98,7 +99,7 @@ function feature(o: HomeOptions, c: OneSide) {
           h("small", {}, h("strong", {}, `${k}/${n}`), i === 0 ? " first" : i === c.by_match.length - 1 ? " last" : "")))),
         h("p", {}, badge(v, laterText(c)), c.early !== null ? h("small", {}, `From the first matches we would have promised ${percent(c.early)}.`)
           : h("small", {}, "The earlier matches were not enough for a claim, so nothing was scored on the later ones."),
-          h("small", {}, `Careful estimate for the next round: ${percent(c.chance)}.`)))),
+          h("small", {}, term("Careful estimate", "careful"), ` for the next round: ${percent(c.chance)}.`)))),
     map,
     h("div", { class: "advice" },
       h("p", {}, h("strong", {}, "Playing against them"), `${list(rest)} ${rest.length > 1 ? "start" : "starts"} without ${agent}'s gadgets in most rounds. You can choose the site before the round begins.`,
@@ -151,7 +152,7 @@ function board(o: HomeOptions, featured: OneSide | undefined) {
   const found = reads(o, featured);
   const on = o.map ? ` on ${title(o.map)}` : "";
   return h("section", { class: "board" }, h("h2", {}, `${featured ? "More reads" : "Reads"} on ${o.team.name}${on}`),
-    ...(found.length ? [h("div", { class: "row head", "aria-hidden": "true" }, ...["Type", "Map", "What to expect", "Site", "Chance", "Compare", "Track record", ""].map((t) => h("span", {}, t))),
+    ...(found.length ? [h("div", { class: "row head" }, ...["Type", "Map", "What to expect", "Site", term("Chance", "chance"), "Compare", term("Track record", "track"), ""].map((t) => h("span", {}, t))),
       ...found.map((r, i) => boardRow(o, r, i))]
       : [h("p", { class: "note warn" }, o.map ? `Not enough evidence for ${o.team.name}${on}. Choose All maps for the strongest reads.`
         : `Not enough evidence for ${o.team.name}: ${plural(o.team.coverage.matches, "match")} in the data. Attack tells shows what works against every team.`)]));
@@ -171,7 +172,7 @@ function proof(league: League) {
     h("p", { class: "muted" }, "We make each kind of claim from the earlier matches of all teams, then count what happened in the later ones. Kinds of reads that failed this test are not in the app."),
     h("div", { class: "legend" }, h("span", {}, h("i", { class: "key own" }), "happened"), h("span", {}, h("i", { class: "key promised" }), "promised"),
       h("span", {}, h("i", { class: "key others" }), "without the read")),
-    h("table", {}, h("thead", {}, h("tr", {}, ...["Claim", "Tested", "From 0 to 100%", "Promised", "Happened", "Without the read"].map((t) => h("th", {}, t)))),
+    h("table", {}, h("thead", {}, h("tr", {}, ...["Claim", "Tested", "From 0 to 100%", term("Promised", "promised"), term("Happened", "happened"), term("Without the read", "without")].map((t) => h("th", {}, t)))),
       h("tbody", {}, ...rows.map(([text, n, promised, happened, without, note]) => h("tr", {}, h("td", {}, h("strong", {}, text)), h("td", { "data-l": "Claims tested" }, n.toLocaleString("en")),
         h("td", {}, h("div", { class: "scale", "aria-hidden": "true" }, without !== null && h("i", { class: "span", style: `left:${percent(without)};width:${percent(happened - without)}` }),
           without !== null && at("others", without), at("promised", promised), at("own", happened))),

@@ -366,6 +366,10 @@ tr.selected td { font-weight: 750; background: #fff; }
 .tip.below::after { top: auto; bottom: 100%; margin-bottom: 4px; border: 8px solid transparent; border-bottom-color: var(--sign); border-top: 0; }
 .tip[hidden] { display: none; }
 .tip span { color: #c9cfca; }
+.tip span:only-child { color: #fff; }
+/* An explained word: dotted underline, help cursor; the tip shows the meaning. */
+.term { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: help; }
+.term:focus-visible { outline-offset: 1px; }
 
 @media (max-width: 1180px) {
   .row { grid-template-columns: 90px minmax(0, 1fr) 44px 80px 24px; }
