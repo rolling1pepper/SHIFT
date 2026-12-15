@@ -146,7 +146,11 @@ main:not(.home) .part { border-top: 3px solid var(--ink); padding-top: 14px; }
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 32px; }
 .map-controls { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: end; }
 .note { font-size: 15px; max-width: 78ch; }
-.note.warn { background: var(--sign); padding: 9px 14px 7px; justify-self: start; }
+/* Small signs for what the data cannot say. A warning: a yellow plate with "!" on a black square.
+   Nothing to show: an outlined plate with a no-entry mark. Same shape on every screen. */
+.note.warn { display: flex; gap: 12px; align-items: flex-start; background: var(--sign); color: var(--ink); padding: 8px 14px 7px 8px; justify-self: start; }
+.note.warn::before, .empty::before { content: ""; flex: none; width: 24px; height: 24px; margin-top: -2px; }
+.note.warn::before { background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="%23141615"/><path d="M12 5v9" stroke="%23ffc60a" stroke-width="3.2"/><rect x="10.4" y="16.4" width="3.2" height="3.2" fill="%23ffc60a"/></svg>'); }
 
 .map { width: 100%; max-height: 84vh; display: block; }
 .zone { fill: var(--floor); outline: none; }
@@ -211,7 +215,9 @@ main:not(.home) .part { border-top: 3px solid var(--ink); padding-top: 14px; }
 .bar { display: block; grid-column: 1 / -1; height: 5px; background: #cbcfcb; position: relative; }
 .bar i { display: block; height: 100%; background: var(--ink); }
 .bar b { position: absolute; top: -5px; width: 5px; height: 15px; margin-left: -2px; background: var(--sign); border: solid var(--ink); border-width: 0 1px; box-sizing: content-box; }
-.empty { color: var(--ink-2); padding: 12px 0; }
+.empty { display: flex; gap: 12px; align-items: flex-start; justify-self: start; max-width: 78ch; color: var(--ink-2); padding: 8px 14px 7px 8px; margin: 6px 0; border: 1.5px solid var(--rule); }
+.empty::before { background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="%23565c58" stroke-width="2.4"/><path d="M6.5 12h11" stroke="%23565c58" stroke-width="2.4"/></svg>'); }
+.board .empty { border-color: #444946; }
 .good { color: var(--ok); }
 
 .split { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
