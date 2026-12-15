@@ -30,9 +30,9 @@ nav :focus-visible, .board :focus-visible, .columns :focus-visible, .pick-panel 
 .sign { position: relative; z-index: 30; background: var(--sign); padding: 0 var(--gutter); display: flex; align-items: stretch; min-height: 100px; }
 /* In the right corner, rows of direction marks pointing up and right, as on a sign, fading away along the diagonal.
    One colour: the ink, faint. Behind everything on the sign and never in the way of a click. */
-.sign::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: min(520px, 46vw); pointer-events: none;
+.sign::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; width: min(820px, 64vw); pointer-events: none;
   background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 4h8v8M21 20h8v8" fill="none" stroke="%23141615" stroke-opacity=".16" stroke-width="3" stroke-linecap="square"/></svg>') right top / 32px 32px;
-  -webkit-mask-image: linear-gradient(to bottom left, #000 0%, #000 22%, transparent 62%); mask-image: linear-gradient(to bottom left, #000 0%, #000 22%, transparent 62%); }
+  -webkit-mask-image: linear-gradient(to bottom left, #000 0%, #000 18%, transparent 68%); mask-image: linear-gradient(to bottom left, #000 0%, #000 18%, transparent 68%); }
 .logo { display: flex; align-items: flex-start; padding: 40px 0 0; margin-right: clamp(28px, 3.4vw, 64px); text-decoration: none; flex: none; }
 h1 { --cut: .5em; position: relative; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; flex: none; }
 /* The word is cut along the middle and the lower half has moved; pointing at it puts the halves back together.
@@ -278,7 +278,11 @@ button.row:hover { background: #2a2e2b; box-shadow: -12px 0 #2a2e2b, 12px 0 #2a2
 .proof td:nth-child(5) strong { font-size: 24px; font-weight: 800; }
 
 /* The bottom of every page is a black board: where to go next, then what the page stands on. */
-footer { margin-top: 64px; background: var(--ink); color: #fff; padding: 0 var(--gutter) 28px; --ink-2: #b3bab5; }
+footer { position: relative; isolation: isolate; margin-top: 64px; background: var(--ink); color: #fff; padding: 0 var(--gutter) 28px; --ink-2: #b3bab5; }
+/* The same direction marks as on the sign, in yellow on the black, rising from the bottom right corner. */
+footer::before { content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; width: min(820px, 64vw); height: min(420px, 80%); pointer-events: none;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 4h8v8M21 20h8v8" fill="none" stroke="%23ffc60a" stroke-opacity=".14" stroke-width="3" stroke-linecap="square"/></svg>') right bottom / 32px 32px;
+  -webkit-mask-image: linear-gradient(to top left, #000 0%, #000 18%, transparent 68%); mask-image: linear-gradient(to top left, #000 0%, #000 18%, transparent 68%); }
 .on-home footer { margin-top: 0; border-top: 1px solid #444946; }
 .next { display: flex; align-items: stretch; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); background: var(--sign); color: var(--ink); }
 .next-sign { display: grid; justify-items: start; gap: 0; border: 0; background: none; cursor: pointer; text-align: left; padding: 18px 0 16px; }
