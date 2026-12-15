@@ -1,7 +1,7 @@
 /** A drop-down list drawn like a departures board, in place of the browser's own select list. */
 import { h } from "./dom";
 
-export interface Choice { value: string; text: string; note?: string }
+export interface Choice { value: string; text: string; note?: string; icon?: () => Node }
 export interface Group { label?: string; choices: Choice[] }
 
 const SEARCH_FROM = 12; // longer lists get a search line
@@ -46,7 +46,7 @@ export function pick(label: string, value: string, groups: Group[], onPick: (val
             role: "option", id: `${id}-${all.indexOf(c)}`, class: "pick-option", "aria-selected": String(c.value === value),
             "data-value": c.value, onpointerdown: (e) => e.preventDefault(), onclick: () => choose(c.value),
             onpointermove: () => mark(options.indexOf(option)),
-          }, h("span", {}, c.text), c.note ? h("small", {}, c.note) : false);
+          }, h("span", { class: "pick-text" }, c.icon ? c.icon() : false, h("span", {}, c.text)), c.note ? h("small", {}, c.note) : false);
           options.push(option);
           list.append(option);
         }

@@ -2,7 +2,7 @@ import "@fontsource-variable/overpass/index.css";
 import "./style.css";
 import { h } from "./dom";
 import { iconKey, iconLabel, iconSvg } from "./icons";
-import { drawMap } from "./map";
+import { drawMap, thumb } from "./map";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, contextIndex, gridCells, share, shareStep, spots, usualSpot } from "./model";
 import { pick } from "./pick";
@@ -148,8 +148,9 @@ const openScreen = (screen: Screen) => set({ screen, side: state.screen === "tel
 /** The map is chosen on the sign, for every screen. The overview can also take every map at once. */
 const allMaps = () => state.screen === "home" && state.scope === "all";
 const pickMap = (map: string) => set(map ? { map, scope: "map" } : { scope: "all" });
-const mapPicker = () => select("Map", allMaps() ? "" : state.map, [...(state.screen === "home" ? [["", "All maps"] as [string, string]] : []),
-  ...mapOptions().map(([map, n]): [string, string, string] => [map, title(map), plural(n, "round")])], pickMap);
+const mapPicker = () => pick("Map", allMaps() ? "" : state.map, [{ choices: [
+  ...(state.screen === "home" ? [{ value: "", text: "All maps" }] : []),
+  ...mapOptions().map(([map, n]) => ({ value: map, text: title(map), note: plural(n, "round"), icon: () => thumb(maps[map]!, 34) }))] }], pickMap);
 
 const frame = () => ({ index, team, screen: state.screen, map: state.map, opponent: opponentPicker(), mapPicker: mapPicker(),
   maps: mapOptions(), allMaps: allMaps(), onScreen: openScreen });

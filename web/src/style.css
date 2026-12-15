@@ -124,6 +124,11 @@ nav :focus-visible { outline-offset: -2px; }
 .pick-group { position: sticky; top: -4px; z-index: 1; background: var(--ink); color: var(--sign); font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 12px 14px 5px; border-bottom: 1px solid #444946; }
 .pick-option { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 8px 14px 6px; cursor: pointer; font-weight: 600; border-bottom: 1px solid #2c302d; }
 .pick-option small { color: #b3bab5; font-size: 14px; white-space: nowrap; }
+.pick-text { display: flex; align-items: center; gap: 12px; }
+.thumb { flex: none; margin: -5px 0 -4px; }
+.thumb path { fill: #d7dcd8; }
+.pick-option.active .thumb path, .pick-option[aria-selected="true"] .thumb path { fill: var(--ink); }
+.pick-option:has(.thumb) { align-items: center; }
 .pick-option.active { background: #fff; color: var(--ink); }
 .pick-option.active small { color: var(--ink-2); }
 .pick-option[aria-selected="true"] { background: var(--sign); color: var(--ink); font-weight: 800; }

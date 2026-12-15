@@ -29,6 +29,17 @@ export interface MapOptions {
 /** Same orientation as the in-game minimap: screen x = game y, screen y = -game x. */
 const turn = ([x, y]: Point): Point => [y, -x];
 
+/** A small outline of a map's floor, for lists: the shape is quicker to know than the name. */
+export function thumb(info: MapInfo, size = 30): SVGElement {
+  const floor = info.floor.map((ring) => ring.map(turn));
+  const corners = floor.flat();
+  const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), span = Math.max(Math.max(...xs) - x0, Math.max(...ys) - y0);
+  const d = floor.map((ring) => `M${ring.map(([x, y]) => `${((x - x0) / span * 100).toFixed(1)} ${((y - y0) / span * 100).toFixed(1)}`).join("L")}Z`).join("");
+  return s("svg", { viewBox: "-4 -4 108 108", width: size, height: size, class: "thumb", "aria-hidden": "true" },
+    s("path", { d, "fill-rule": "evenodd" }));
+}
+
 export function drawMap(o: MapOptions): SVGElement {
   const floor = o.info.floor.map((ring) => ring.map(turn));
   const corners = floor.flat();
