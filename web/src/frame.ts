@@ -127,8 +127,8 @@ export function header(o: FrameOptions): HTMLElement[] {
       o.screen === "home" && o.allMaps ? line([String(o.maps.length), `${word(o.maps.length, "map")} with enough rounds`])
         : line([rounds.toLocaleString("en"), `${word(rounds, "round")} here`])),
     h("div", { class: "sign-plate actions" },
-      h("button", { type: "button", class: "action", "data-key": "copy", onclick: () => void copyLink(), title: "Copy the link to this view (L)" },
-        LINK_ICON(), h("span", {}, "Copy link")),
+      h("button", { type: "button", class: "action keys-button", "data-key": "copy", onclick: () => void copyLink(), title: "Copy the link to this view (L)", "aria-label": "Copy the link to this view" },
+        LINK_ICON()),
       h("button", { type: "button", class: "action keys-button", "data-key": "print", onclick: () => print(), title: "Print this screen as a scouting card (P)", "aria-label": "Print" },
         PRINT_ICON()),
       h("button", { type: "button", class: "action keys-button", "data-key": "keys", onclick: showKeys, title: "Keys (?)", "aria-label": "Keys" },
@@ -161,16 +161,19 @@ export function placeTabBar(app: HTMLElement) {
 
 export function footer(o: FrameOptions): HTMLElement {
   const at = SCREENS.findIndex(([id]) => id === o.screen);
-  const [nextId, nextText, nextAbout] = SCREENS[(at + 1) % SCREENS.length]!;
+  const before = SCREENS[at - 1], after = SCREENS[at + 1];
+  const go = (screen: Screen) => () => { o.onScreen(screen); scrollTo(0, 0); };
   const all = o.index.coverage;
   const link = (href: string, text: string) => h("a", { href, target: "_blank", rel: "noopener" }, text);
   return h("footer", {},
-    h("div", { class: "next" },
-      h("button", { type: "button", class: "next-sign", "data-key": "next", onclick: () => { o.onScreen(nextId); scrollTo(0, 0); } },
-        h("small", {}, at === SCREENS.length - 1 ? "Back to the start" : "Next"),
-        h("strong", {}, h("span", {}, nextText), h("span", { class: "arrow", "aria-hidden": "true" }, "→")), h("small", {}, nextAbout)),
-      h("button", { type: "button", class: "top", "data-key": "top", onclick: () => scrollTo({ top: 0, behavior: "smooth" }) },
-        h("span", { "aria-hidden": "true" }, "↑"), "Back to the top")),
+    // The screens before and after this one, and the way up. A tab's description stays in its tooltip.
+    h("div", { class: "steps", role: "navigation", "aria-label": "Previous and next screen" },
+      before && h("button", { type: "button", class: "step", "data-key": "previous", title: `Previous: ${before[2]}`, onclick: go(before[0]) },
+        h("span", { class: "arrow", "aria-hidden": "true" }, "←"), before[1]),
+      after && h("button", { type: "button", class: "step", "data-key": "next", title: `Next: ${after[2]}`, onclick: go(after[0]) },
+        after[1], h("span", { class: "arrow", "aria-hidden": "true" }, "→")),
+      h("button", { type: "button", class: "step top", "data-key": "top", onclick: () => scrollTo({ top: 0, behavior: "smooth" }) },
+        h("span", { class: "arrow", "aria-hidden": "true" }, "↑"), "Top")),
     h("div", { class: "columns" },
       h("section", {}, h("h2", {}, "Screens"),
         h("ol", {}, ...SCREENS.map(([id, text], i) => h("li", {}, h("button", {
