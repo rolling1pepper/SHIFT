@@ -10,7 +10,7 @@ import type { Filters, Index, League, MapInfo, OneSide, Team } from "./model";
 import { percent, plural, points, title } from "./text";
 
 /** Where a card leads. The fields are the ones of the page state. */
-export type Target = Partial<Filters> & { screen: "map" | "predict" | "tells" | "operator"; view?: "all" | "zones"; ability?: string };
+export type Target = Partial<Filters> & { screen: "map" | "predict" | "tells" | "operator"; view?: "all" | "zones"; ability?: string; zone?: number };
 export interface HomeOptions {
   index: Index;
   league: League;
@@ -64,7 +64,7 @@ function setupMap(o: HomeOptions, c: OneSide) {
     return {
       key: `${s.ability}:${s.zone}`, icon: iconKey(ability.function), share: share(s), at: usualSpot(cells, info.zone_shapes[s.zone] ?? []) ?? info.labels[s.zone] ?? [x, y],
       lines: [`${ability.label}, ${name}`, `${s.rounds} of ${s.of.rounds} rounds (${percent(share(s))})`, ...(ability.position_note ? [ability.position_note] : [])],
-      onPick: () => o.onOpen({ screen: "map", view: "zones", ...filters, ability: s.ability }),
+      onPick: () => o.onOpen({ screen: "map", view: "zones", ...filters, ability: s.ability, zone: s.zone }),
     };
   });
   return markers.length > 0 && drawMap({ info, label: `${title(c.map)}: gadgets of ${title(c.agent)} at the start of the round`, values: new Map(), grid: null, markers,
@@ -105,14 +105,14 @@ function feature(o: HomeOptions, c: OneSide) {
     map,
     h("div", { class: "advice" },
       h("p", {}, h("strong", {}, "Playing against them"), `${list(rest)} ${rest.length > 1 ? "start" : "starts"} without ${agent}'s gadgets in most rounds. You can choose the site before the round begins.`,
-        h("br"), h("button", { type: "button", class: "link", "data-key": "feature",
+        h("span", { class: "link-row" }, h("button", { type: "button", class: "link", "data-key": "feature",
           onclick: () => o.onOpen({ screen: "map", view: "all", map: c.map, side: "def", phase: "setup", player: "", patch: "", comp: "" }) }, "Open on the utility map"),
         map && saveButton(() => ({
           svg: map as SVGSVGElement, file: `shift-${o.team.name}-${c.map}.png`.replace(/[^\w.-]+/g, "-").toLowerCase(),
           title: `${o.team.name}. ${lead} ${c.site}`,
           lines: [`${c.k} of ${c.n} defense rounds (${percent(c.k / c.n)}); other teams with ${agent} here: ${percent(c.others)}.`,
             `${LABELS[v]}${laterText(c)}. Careful estimate for the next round: ${percent(c.chance)}.`],
-        }), "Save as image", true)),
+        }), "Save as image", true))),
       h("p", {}, h("strong", {}, "If this is your team"), `The setup itself is a fair bet. Over all teams a one-sided start changes rounds won by ${points(there!.change)} points when the attack comes to it and ` +
         `${points(elsewhere!.change)} when it goes elsewhere. The danger is being known: then the opponent picks the side. Break the pattern${always ? `; it was unbroken in ${always} of ${plural(c.matches, "match")}` : ""}.`),
       h("p", {}, h("strong", {}, "What it is based on"), `Each bar above is a round, each column a match. Counted: rounds with at least two different gadgets in the buy phase or the first 5 s. Played by ${list(players)}. ` +

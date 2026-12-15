@@ -220,7 +220,18 @@ function shot(heading: string, about: string) {
 }
 
 const habitKey = (s: Spot) => `${s.ability}:${s.zone}`;
-const openHabit = (s: Spot) => set({ ability: s.ability, view: state.view === "all" ? "zones" : state.view }, s.zone);
+/** After a sign or a habit is picked, the zone it stands for lights up for a moment, so the jump can be followed. */
+let flashZone = false;
+const openHabit = (s: Spot) => { flashZone = true; set({ ability: s.ability, view: state.view === "all" ? "zones" : state.view }, s.zone); };
+function flash() {
+  if (!flashZone) return;
+  flashZone = false;
+  const lit = app.querySelectorAll("main .zone.selected, main .borders .selected");
+  if (!lit.length) return;
+  lit.forEach((el) => el.classList.add("flash"));
+  const box = lit[0]!.getBoundingClientRect();
+  if (box.top < 70 || box.bottom > innerHeight) lit[0]!.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 /** Placeable spots seen in enough matches. The list and the overview map show the same ones. */
 const habits = (found: Spot[]) =>
   found.filter((s) => isPlaceable(s.ability)).slice(0, LIST_LENGTH);
@@ -411,7 +422,11 @@ function render() {
     ...(filters ? [filters] : []),
     state.screen === "home" ? homeScreen({
       index, league, maps, team, map: allMaps() ? "" : state.map, zoom: zoom(), showTip, hideTip,
-      onOpen: (target) => { set(target); scrollTo(0, 0); },
+      onOpen: ({ zone, ...target }) => {
+        scrollTo(0, 0);
+        flashZone = zone !== undefined;
+        set(target, zone ?? null);
+      },
     }) : state.screen === "predict" ? predictScreen({
       index, league, team, map: state.map, info: maps[state.map]!, player: state.player,
       onOpen: (c) => set({ screen: "map", view: "zones", side: "def", phase: "setup", ability: c.ability, player: c.player }, c.zones[0]),
@@ -429,6 +444,7 @@ function render() {
   }
   hideTip();
   placeTabBar(app);
+  flash();
   const tab = app.querySelector<HTMLElement>('nav [aria-current="page"]')!; // on a phone the tabs scroll
   tab.parentElement!.scrollLeft = tab.offsetLeft - (innerWidth - tab.offsetWidth) / 2;
   if (focused) app.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
