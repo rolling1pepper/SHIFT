@@ -92,7 +92,7 @@ nav [aria-current="page"], nav [aria-current="page"]:hover { color: #fff; }
 nav [aria-current="page"] small { color: #c9cfca; }
 nav :focus-visible { outline-offset: -2px; }
 
-.filters { display: flex; flex-wrap: wrap; padding: 0 var(--gutter); border-bottom: 1px solid var(--ink); }
+.filters { display: flex; flex-wrap: wrap; padding: 4px var(--gutter) 0; }
 .field { display: grid; gap: 1px; min-width: 0; align-content: center; }
 .field > span { font-size: 14px; color: var(--ink-2); }
 .filters .field { padding: 10px 22px 8px 0; margin-right: 22px; border-right: 1px solid var(--rule); }
