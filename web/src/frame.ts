@@ -145,7 +145,7 @@ export function footer(o: FrameOptions): HTMLElement {
     h("div", { class: "next" },
       h("button", { type: "button", class: "next-sign", "data-key": "next", onclick: () => { o.onScreen(nextId); scrollTo(0, 0); } },
         h("small", {}, at === SCREENS.length - 1 ? "Back to the start" : "Next"),
-        h("strong", {}, nextText, h("span", { class: "arrow", "aria-hidden": "true" }, "→")), h("small", {}, nextAbout)),
+        h("strong", {}, h("span", {}, nextText), h("span", { class: "arrow", "aria-hidden": "true" }, "→")), h("small", {}, nextAbout)),
       h("button", { type: "button", class: "top", "data-key": "top", onclick: () => scrollTo({ top: 0, behavior: "smooth" }) },
         h("span", { "aria-hidden": "true" }, "↑"), "Back to the top")),
     h("div", { class: "columns" },
