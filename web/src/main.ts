@@ -11,9 +11,9 @@ import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
-import { footer, header, listenForKeys, remember, watchSign } from "./frame";
+import { footer, header, listenForKeys, recent, remember, watchSign } from "./frame";
 import type { Screen } from "./frame";
-import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team } from "./model";
+import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team, TeamEntry } from "./model";
 
 interface State extends Filters { screen: Screen; time: string; team: string; ability: string; view: "all" | "zones" | "grid" }
 
@@ -132,8 +132,12 @@ const SAMPLES: [string, (matches: number) => boolean][] = [
   ["5 or more matches", (n) => n >= 5], ["3 or 4 matches", (n) => n === 3 || n === 4], ["1 or 2 matches: little to show", (n) => n < 3]];
 function opponentPicker() {
   const teams = [...index.teams].sort((a, b) => a.name.localeCompare(b.name));
-  return pick("Opponent", state.team, SAMPLES.map(([label, fits]) => ({ label, choices: teams.filter((t) => fits(t.coverage.matches))
-    .map((t) => ({ value: t.id, text: t.name, note: plural(t.coverage.matches, "match") })) })), (id) => void openTeam(id).catch(fail));
+  const choice = (t: TeamEntry) => ({ value: t.id, text: t.name, note: plural(t.coverage.matches, "match") });
+  // Opponents opened before come first, so going back and forth takes one click.
+  const before = recent().filter((id) => id !== state.team).map((id) => teams.find((t) => t.id === id)).filter((t) => t !== undefined);
+  return pick("Opponent", state.team, [...(before.length ? [{ label: "Recent", choices: before.map(choice) }] : []),
+    ...SAMPLES.map(([label, fits]) => ({ label, choices: teams.filter((t) => fits(t.coverage.matches)).map(choice) }))],
+  (id) => void openTeam(id).catch(fail));
 }
 
 // Attack tells is about attack only; the other screens start on defense.
@@ -144,7 +148,7 @@ const pickMap = (map: string) => set(state.screen === "home" ? { map, screen: "m
 const mapPicker = () => select("Map", state.map, mapOptions().map(([map, n]) => [map, title(map), plural(n, "round")]), pickMap);
 
 const frame = () => ({ index, team, screen: state.screen, map: state.map, opponent: opponentPicker(), mapPicker: mapPicker(),
-  maps: mapOptions(), onMap: pickMap, onScreen: openScreen, onTeam: (id: string) => void openTeam(id).catch(fail) });
+  maps: mapOptions(), onScreen: openScreen });
 
 /** The map keeps readable letters when the window makes it small. */
 const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;

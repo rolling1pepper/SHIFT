@@ -20,19 +20,16 @@ export interface FrameOptions {
   opponent: HTMLElement; // the opponent drop-down
   mapPicker: HTMLElement; // the map drop-down
   maps: [string, number][]; // the opponent's maps and rounds on each, most played first
-  onMap: (map: string) => void;
   onScreen: (screen: Screen) => void;
-  onTeam: (id: string) => void;
 }
 
-const MAP_CHIPS = 5;
 const LINK_ICON = () => s("svg", { viewBox: "0 0 20 20", width: 17, height: 17, class: "icon", "aria-hidden": "true" },
   s("path", { d: "M8.5 11.5l3-3M7 9l-2.5 2.5a2.5 2.5 0 0 0 3.5 3.5L10.5 12.5M13 11l2.5-2.5a2.5 2.5 0 0 0-3.5-3.5L9.5 7.5" }));
 const word = (n: number, text: string) => plural(n, text).replace(/^\d+ /, "");
 const span = (c: { first: string; last: string }) => c.first === c.last ? day(c.last) : `${day(c.first, c.last)} to ${day(c.last)}`;
 
 /** Opponents opened before, newest first. Kept in this browser only. */
-function recent(): string[] {
+export function recent(): string[] {
   try {
     const ids: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
     return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
@@ -103,36 +100,25 @@ export function listenForKeys(onScreen: (screen: Screen) => void) {
   });
 }
 
-/** One-click choices under a plate: the last opponents, the most played maps. */
-function chips(label: string, items: [string, string, string, string?][], current: string, onPick: (value: string) => void) {
-  return h("div", { class: "chips" }, h("span", {}, label),
-    ...items.map(([value, text, key, note]) => h("button", {
-      type: "button", "data-key": key, "aria-pressed": String(value === current), onclick: () => onPick(value),
-      ...(note ? { title: `${note} rounds` } : {}),
-    }, text, note ? h("small", {}, note) : false)));
-}
-
 export function header(o: FrameOptions): HTMLElement[] {
   const c = o.team.coverage;
-  const others = recent().filter((id) => id !== o.team.id).map((id) => o.index.teams.find((t) => t.id === id))
-    .filter((t) => t !== undefined).slice(0, RECENT_LENGTH);
-  const fact = (value: string, label: string) => h("div", {}, h("dt", {}, label), h("dd", {}, value));
+  const rounds = o.maps.find(([m]) => m === o.map)?.[1] ?? 0;
+  const line = (...parts: [string, string][]) => h("p", { class: "facts" },
+    ...parts.map(([value, label]) => h("span", {}, h("b", {}, value), label ? ` ${label}` : "")));
+  // The sign is ruled into the same five columns as the tabs below it.
   const sign = h("header", { class: "sign" },
     h("a", { class: "logo", href: "#", "aria-label": "SHIFT, overview", onclick: (e) => { e.preventDefault(); o.onScreen("home"); } },
       h("h1", {}, "SHIFT")),
-    h("div", { class: "plates" },
-      h("div", { class: "plate" }, o.opponent,
-        h("dl", { class: "facts" }, fact(String(c.matches), word(c.matches, "match")), fact(String(c.maps), word(c.maps, "map") + " played"),
-          fact(c.rounds.toLocaleString("en"), word(c.rounds, "round")), fact(span(c), "")),
-        others.length > 0 && chips("Recent", others.map((t) => [t.id, t.name, `recent:${t.id}`]), "", o.onTeam)),
-      h("div", { class: "plate map-plate" }, o.mapPicker,
-        o.maps.length > 1 && chips("Jump to", o.maps.filter(([m]) => m !== o.map || o.screen === "home").slice(0, MAP_CHIPS)
-          .map(([m, n]) => [m, title(m), `map:${m}`, String(n)]), o.screen === "home" ? "" : o.map, o.onMap))),
-    h("div", { class: "actions" },
+    h("div", { class: "plate opponent" }, o.opponent,
+      line([String(c.matches), word(c.matches, "match")], [String(c.maps), word(c.maps, "map")],
+        [c.rounds.toLocaleString("en"), word(c.rounds, "round")], [span(c), ""])),
+    h("div", { class: "plate map-plate" }, o.mapPicker,
+      o.screen === "home" ? h("p", { class: "facts" }, "Opens the utility map") : line([rounds.toLocaleString("en"), `${word(rounds, "round")} here`])),
+    h("div", { class: "plate actions" },
       h("button", { type: "button", class: "action", "data-key": "copy", onclick: () => void copyLink(), title: "Copy the link to this view (L)" },
-        LINK_ICON(), "Copy link"),
-      h("button", { type: "button", class: "action", "data-key": "keys", onclick: showKeys, title: "Keys (?)" },
-        h("kbd", { "aria-hidden": "true" }, "?"), "Keys")));
+        LINK_ICON(), h("span", {}, "Copy link")),
+      h("button", { type: "button", class: "action keys-button", "data-key": "keys", onclick: showKeys, title: "Keys (?)", "aria-label": "Keys" },
+        h("kbd", { "aria-hidden": "true" }, "?"))));
   const nav = h("nav", { "aria-label": "Screens" },
     h("a", { class: "crumb", href: "#", tabindex: -1, "aria-hidden": "true", onclick: (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: "smooth" }); } },
       h("b", {}, "SHIFT"), h("span", {}, o.team.name), o.screen !== "home" && h("span", {}, title(o.map))),
@@ -144,10 +130,13 @@ export function header(o: FrameOptions): HTMLElement[] {
 }
 
 /** Marks the page while the yellow sign is scrolled away, so the tabs show where one is. */
+// Only the tabs change, and never their height: a change of height would move the page and undo the scroll.
 let watched: HTMLElement | null = null;
 const markStuck = () => {
   const sign = watched?.querySelector(".sign");
-  watched?.classList.toggle("stuck", Boolean(sign) && sign!.getBoundingClientRect().bottom <= 0);
+  const stuck = Boolean(sign) && sign!.getBoundingClientRect().bottom <= 0;
+  const nav = watched?.querySelector("nav");
+  if (nav && nav.classList.contains("stuck") !== stuck) nav.classList.toggle("stuck", stuck);
 };
 export function watchSign(app: HTMLElement) {
   if (!watched) addEventListener("scroll", markStuck, { passive: true });
@@ -173,10 +162,8 @@ export function footer(o: FrameOptions): HTMLElement {
           type: "button", "aria-current": id === o.screen ? "page" : "false", onclick: () => { o.onScreen(id); scrollTo(0, 0); },
         }, h("kbd", {}, String(i + 1)), text))))),
       h("section", {}, h("h2", {}, "The data"),
-        h("dl", { class: "facts" },
-          h("div", {}, h("dt", {}, "matches"), h("dd", {}, all.matches.toLocaleString("en"))),
-          h("div", {}, h("dt", {}, "teams"), h("dd", {}, String(o.index.teams.length))),
-          h("div", {}, h("dt", {}, "rounds"), h("dd", {}, all.rounds.toLocaleString("en")))),
+        h("p", { class: "facts" }, ...([[all.matches.toLocaleString("en"), "matches"], [String(o.index.teams.length), "teams"],
+          [all.rounds.toLocaleString("en"), "rounds"]] as const).map(([value, label]) => h("span", {}, h("b", {}, value), ` ${label}`))),
         h("p", {}, `Played ${span(all)}: VCT Americas, Masters and Game Changers. Match data by GRID and Riot Games, provided by ` +
           "Cloud9 for the Sky's The Limit 2026 hackathon.")),
       h("section", {}, h("h2", {}, "How to read it"),
