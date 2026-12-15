@@ -414,3 +414,29 @@ tr.selected td { font-weight: 750; background: #fff; }
   th, td { padding-right: 8px; }
   td { font-size: 15px; }
 }
+
+/* Printed, a screen becomes a scouting card on A4: what was chosen, the read, the map. No tabs, buttons or footer. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; animation: none !important; transition: none !important; }
+  body { background: #fff; font-size: 12px; }
+  nav, .actions, footer, .tip, .toast, dialog, .map-controls, .link, summary, .sign::before { display: none !important; }
+  .sign { min-height: 0; padding: 0 0 8px; background: #fff; border-bottom: 3px solid var(--ink); }
+  .logo { padding-top: 14px; }
+  .sign .pick-button { background-image: none; padding-right: 0; height: auto; font-size: 22px; }
+  .filters { padding: 6px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+  .filters .field { align-content: start; }
+  .filters .pick-button { background-image: none; padding-right: 0; height: auto; }
+  .segmented button:not([aria-pressed="true"]) { display: none; }
+  .segmented button[aria-pressed="true"] { background: none; color: var(--ink); padding: 0; height: auto; box-shadow: none; }
+  main { padding: 10px 0 0; gap: 0 18px; }
+  main.home { padding: 0; }
+  .home > section { padding-left: 0; padding-right: 0; }
+  .feature { background: #fff; border-bottom: 3px solid var(--ink); padding-top: 12px; padding-bottom: 12px; }
+  .feature h2 { font-size: 30px; }
+  .board { background: #fff; color: var(--ink); --ink-2: #565c58; --ok: #04673f; --bad: #b02318; }
+  .row { border-top-color: var(--rule); }
+  .row b:not(.site) { color: var(--ink); }
+  .map { max-height: 150mm; }
+  .part, .row, .claims li, .habits li, tr, .feature, .proof { break-inside: avoid; }
+}

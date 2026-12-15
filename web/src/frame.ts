@@ -26,6 +26,8 @@ export interface FrameOptions {
 
 const LINK_ICON = () => s("svg", { viewBox: "0 0 20 20", width: 17, height: 17, class: "icon", "aria-hidden": "true" },
   s("path", { d: "M8.5 11.5l3-3M7 9l-2.5 2.5a2.5 2.5 0 0 0 3.5 3.5L10.5 12.5M13 11l2.5-2.5a2.5 2.5 0 0 0-3.5-3.5L9.5 7.5" }));
+const PRINT_ICON = () => s("svg", { viewBox: "0 0 20 20", width: 17, height: 17, class: "icon", "aria-hidden": "true" },
+  s("path", { d: "M5.5 7.5V3h9v4.5M5.5 14H3V7.5h14V14h-2.5M5.5 11.5h9V17h-9z" }));
 const word = (n: number, text: string) => plural(n, text).replace(/^\d+ /, "");
 const span = (c: { first: string; last: string }) => c.first === c.last ? day(c.last) : `${day(c.first, c.last)} to ${day(c.last)}`;
 
@@ -65,7 +67,7 @@ export async function copyLink() {
 }
 
 const KEYS: [string, string][] = [["1 – 5", "Open a screen"], ["/", "Find a team"], ["M", "Choose a map"],
-  ["L", "Copy the link to this view"], ["T", "Back to the top"], ["?", "Show these keys"], ["Esc", "Close a list or this board"]];
+  ["L", "Copy the link to this view"], ["P", "Print this screen as a scouting card"], ["T", "Back to the top"], ["?", "Show these keys"], ["Esc", "Close a list or this board"]];
 let keysDialog: HTMLDialogElement | null = null;
 export function showKeys() {
   if (!keysDialog) {
@@ -101,6 +103,7 @@ export function listenForKeys(onScreen: (screen: Screen) => void) {
     else if (e.key === "/") openPick("Team");
     else if (e.key === "m" || e.key === "M") openPick("Map");
     else if (e.key === "l" || e.key === "L") void copyLink();
+    else if (e.key === "p" || e.key === "P") print();
     else if (e.key === "t" || e.key === "T") scrollTo({ top: 0, behavior: "smooth" });
     else if (e.key === "?") showKeys();
     else return;
@@ -126,6 +129,8 @@ export function header(o: FrameOptions): HTMLElement[] {
     h("div", { class: "sign-plate actions" },
       h("button", { type: "button", class: "action", "data-key": "copy", onclick: () => void copyLink(), title: "Copy the link to this view (L)" },
         LINK_ICON(), h("span", {}, "Copy link")),
+      h("button", { type: "button", class: "action keys-button", "data-key": "print", onclick: () => print(), title: "Print this screen as a scouting card (P)", "aria-label": "Print" },
+        PRINT_ICON()),
       h("button", { type: "button", class: "action keys-button", "data-key": "keys", onclick: showKeys, title: "Keys (?)", "aria-label": "Keys" },
         h("kbd", { "aria-hidden": "true" }, "?"))));
   const nav = h("nav", { "aria-label": "Screens" },
