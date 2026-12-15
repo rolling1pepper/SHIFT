@@ -37,6 +37,10 @@ Read its `README.md` (format, recipes, caveats) and data usage rules before writ
   pipeline does both (40,623 rounds); the research scripts do not (40,635).
 - "X Site" callout points can be 13–19 m from the real plant spot (Pearl, Sunset). The pipeline moves them to the centre
   of the plants: plants inside a Site zone go from 9% to 90% on Pearl and from 8% to 82% on Sunset.
+- Checked against the official minimaps (Dec 15, locally, using the API's minimap transform; the images are not in the
+  repo): 96–100% of our traced floor lies on the drawn map on every map. Nearest-on-foot zones alone gave up to 61% of
+  a plant area to a neighbouring callout (A Hut on Lotus, B Rafters on Split, B Boba on Sunset), so the floor where
+  the spike is planted now always belongs to its site.
 - Partial `seriesState`: missing ≠ deleted. Removals are explicit `!` events.
 - `meta/games.csv` `session_valid=False` rows (98 VALORANT game rows): exclude. Three files contain two feed sessions.
 - VCT Americas 2025 positions are **1 Hz** (5 Hz elsewhere) — supplement interpolation is less precise there.

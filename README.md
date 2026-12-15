@@ -50,7 +50,7 @@ ability and map, each player's usual setup with the chance to see it again, and 
 matches. Method and numbers: `docs/FINDINGS.md`, section 4.
 
 Then come attack tells: which site a team's early utility points to, weighed against what all other teams do after
-the same cue. Over 1,410 cues we promised 67% and it happened in 68% of later rounds; the usual split gives 44%.
+the same cue. Over 1,397 cues we promised 67% and it happened in 68% of later rounds; the usual split gives 44%.
 
 The last screen is the Operator: how often the opponent has it, who holds it, where they stand at 10–40 s, where the weapon goes
 when the holder dies or survives, and what it changes in a round on average.

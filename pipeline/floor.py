@@ -123,11 +123,13 @@ def floor_grid(matches_per_cell, matches, callouts):
     return grid
 
 
-def walking_zones(grid, points):
+def walking_zones(grid, points, claimed=None):
     """Zone of every grid cell: the callout nearest on foot over the floor, so that a zone never reaches through a wall.
 
-    Cells off the floor take the zone of the nearest floor cell. Floor that no callout can reach is split in a straight
-    line. With callouts at the very same point the first one wins, as with nearest-point zones.
+    `claimed` maps a zone to a mask of cells that are its own whatever the distances, such as the floor where the spike
+    is planted on a site: walking then starts from all of them. Cells off the floor take the zone of the nearest floor
+    cell. Floor that no callout can reach is split in a straight line. With callouts at the very same point the first
+    one wins, as with nearest-point zones.
     """
     mask = grid.mask
     cells = np.argwhere(mask)
@@ -147,8 +149,17 @@ def walking_zones(grid, points):
                        shape=(len(cells), len(cells))).tocsr()
     where = (cells + grid.origin + 0.5) * FLOOR_CM
     owner = {}
+    for zone, own in (claimed or {}).items():
+        for n in node[own & mask]:
+            owner.setdefault(int(n), zone)
+    taken = np.zeros(len(cells), dtype=bool)
+    taken[list(owner)] = True
     for zone, point in enumerate(points):
-        owner.setdefault(int(np.argmin(np.hypot(*(where - point).T))), zone)
+        away = np.hypot(*(where - point).T)
+        if zone not in (claimed or {}):  # a callout inside another zone's claim starts from the nearest free floor
+            away[taken] = np.inf
+        if np.isfinite(away).any():
+            owner.setdefault(int(np.argmin(away)), zone)
     _, _, source = dijkstra(graph, directed=False, indices=list(owner), min_only=True, return_predecessors=True)
     zone_of_node = np.array([owner.get(int(s), -1) for s in source])
     lost = zone_of_node < 0
@@ -278,8 +289,8 @@ def label_points(grid, points, zone):
     return out
 
 
-def site_area(grid, plants):
-    """The floor around nearly all plants on one site: it follows the walls and leaves out boxes."""
+def site_mask(grid, plants):
+    """The floor around nearly all plants on one site, as grid cells: it follows the walls and leaves out boxes."""
     plants = np.asarray(plants, dtype=float)
     away = np.hypot(*(plants - np.median(plants, axis=0)).T)
     near = plants[away <= np.quantile(away, SITE_PLANTS)]
@@ -288,16 +299,17 @@ def site_area(grid, plants):
     inside = (idx >= 0).all(axis=1) & (idx < grid.mask.shape).all(axis=1)
     hit[tuple(idx[inside].T)] = True
     area = ndimage.binary_dilation(hit, _disk(SITE_REACH)) & grid.mask
-    area = ndimage.binary_closing(area, _disk(3)) & grid.mask
-    return grid.outline(1.2, MIN_SITE_M2, MIN_HOLE_M2, 0.9, mask=area)
+    return ndimage.binary_closing(area, _disk(3)) & grid.mask
+
+
+def site_area(grid, plants):
+    return grid.outline(1.2, MIN_SITE_M2, MIN_HOLE_M2, 0.9, mask=site_mask(grid, plants))
 
 
 def floor_plan(zones):
     """Everything the app draws for one map. Coordinates are game centimetres."""
     grid = zones.grid
-    by_site = {}
-    for x, y in zones.plants:
-        by_site.setdefault(zones.site(x, y), []).append((x, y))
+    by_site = zones.plants_by_site()
     return {"floor": grid.outline(0.9, MIN_AREA_M2, MIN_HOLE_M2), "labels": label_points(grid, zones.points, zones.cells),
             "zone_shapes": zone_shapes(grid, zones.cells, len(zones.points)),
             "site_areas": {s: site_area(grid, p) for s, p in sorted(by_site.items())}, "floor_matches": zones.floor_matches}

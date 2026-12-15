@@ -3,7 +3,9 @@
 Zones are regions around public callout points. The "A Site" style points are often far from where the spike is
 really planted (13-19 m on Pearl and Sunset), so each one is moved to the centre of that site's plants. With a floor
 plan a place belongs to the callout that is nearest on foot (`floor.walking_zones`), so a zone never reaches through a
-wall; without one, to the nearest callout in a straight line.
+wall; without one, to the nearest callout in a straight line. The floor where the spike is planted always belongs to
+its site, even where another callout is nearer: checked against the official minimaps, nearest-on-foot alone gave up to
+60% of a plant area to a neighbour such as "A Hut" on Lotus or "B Boba" on Sunset.
 """
 import math
 
@@ -11,7 +13,7 @@ import numpy as np
 from sklearn.cluster import KMeans
 
 from .config import FLOOR_CM, THREE_SITE_MAPS
-from .floor import floor_grid, walking_zones
+from .floor import floor_grid, site_mask, walking_zones
 
 
 class MapZones:
@@ -28,9 +30,16 @@ class MapZones:
     def use_floor(self, matches_per_cell, matches):
         """Switch to zones measured on foot over the floor plan traced from where players stood."""
         self.grid = floor_grid(matches_per_cell, matches, self.points)
-        self.cells = walking_zones(self.grid, self.points)
+        claimed = {self.names.index(f"{s} Site"): site_mask(self.grid, p) for s, p in self.plants_by_site().items()}
+        self.cells = walking_zones(self.grid, self.points, claimed)
         self.floor_matches = matches
         return self
+
+    def plants_by_site(self):
+        by_site = {}
+        for x, y in self.plants:
+            by_site.setdefault(self.site(x, y), []).append((x, y))
+        return dict(sorted(by_site.items()))
 
     def _fit_sites(self, plants):
         letters = [n.split()[0] for n in self.names if n.endswith(" Site")]

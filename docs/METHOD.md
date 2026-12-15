@@ -33,13 +33,13 @@ The numbers on screen then use all matches. Nothing seen in fewer than 3 matches
 
 | Claim | Tested | Promised | Happened | Without the claim |
 |---|---|---|---|---|
-| Early utility gives the site away | 1,410 | 67% | 68% | 44%, the team's usual share |
-| A player's usual setup comes back | 508 | 53% | 51% | – |
-| Every gadget starts on one side | 57 | 65% | 63% | 46%, other teams |
+| Early utility gives the site away | 1,397 | 67% | 68% | 44%, the team's usual share |
+| A player's usual setup comes back | 516 | 57% | 56% | – |
+| Every gadget starts on one side | 53 | 65% | 62% | 44%, other teams |
 | Who holds the Operator | 316 | 28% | 30% | 20%, one of five |
 | How often they have the Operator | 466 | 19% | 21% | 19%, other teams |
 
-A player who repeats setups more or less than others keeps doing so: 167 of 224 differences (75%) pointed the same way later.
+A player who repeats setups more or less than others keeps doing so: 179 of 228 differences (79%) pointed the same way later.
 
 ## What we left out
 

@@ -222,6 +222,18 @@ def test_zones_are_measured_on_foot():
     assert z.zone(900, 1900) == "West Room"
 
 
+def test_plant_area_belongs_to_its_site():
+    # "A Main" stands at the edge of the plants: nearest on foot it would take the east end of the site.
+    cells = {(i, j): 5 for i in range(-20, 190) for j in range(-10, 10)}
+    plants = [(x, y) for x in range(-200, 500, 100) for y in (-400, 0, 400)] + [(9000, 0), (9100, 0), (9000, 100)]
+    callouts = [callout("A", "Site", 0, 0), callout("A", "Main", 650, 0), callout("B", "Site", 9000, 0)]
+    z = MapZones("testmap", callouts, plants)
+    assert z.zone(450, 0) == "A Main"  # in a straight line
+    z.use_floor(cells, 20)
+    assert z.zone(450, 0) == "A Site"
+    assert z.zone(1500, 0) == "A Main"
+
+
 def test_zone_shapes_share_their_borders():
     from pipeline.floor import walking_zones, zone_shapes
     grid = floor_grid(walled_floor(), 20, np.array([[500.0, 1800.0]]))
