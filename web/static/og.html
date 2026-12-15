@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Source of og.png, the picture shown when a link to the site is shared. Our own art, no match data.
+     Render: open in Chrome at 1200x630 and screenshot (see web/static/README.md). -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: "Overpass"; src: url("../node_modules/@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+html, body { margin: 0; }
+body { width: 1200px; height: 630px; overflow: hidden; background: #ffc60a; color: #141615; font-family: "Overpass", sans-serif; position: relative; }
+.marks { position: absolute; top: 0; right: 0; width: 900px; height: 470px;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 32 32"><path d="M5 4h8v8M21 20h8v8" fill="none" stroke="%23141615" stroke-opacity=".16" stroke-width="3" stroke-linecap="square"/></svg>') right top / 48px 48px;
+  -webkit-mask-image: linear-gradient(to bottom left, #000 0%, #000 18%, transparent 68%); }
+h1 { position: absolute; left: 72px; top: 92px; margin: 0; font-size: 180px; font-weight: 900; line-height: 1; letter-spacing: -.02em; color: transparent; }
+h1::before, h1::after { content: "SHIFT"; position: absolute; inset: 0; color: #141615; }
+h1::before { clip-path: inset(-10% -10% 50% -10%); }
+h1::after { clip-path: inset(50% .16em -10% -10%); transform: translateX(.16em); }
+p { position: absolute; left: 76px; top: 312px; margin: 0; font-size: 46px; font-weight: 800; line-height: 1.12; letter-spacing: -.01em; max-width: 900px; }
+.band { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; background: #141615; color: #fff; display: flex; align-items: center; padding: 6px 76px 0; gap: 48px; font-size: 30px; font-weight: 700; }
+.band b { color: #ffc60a; }
+</style></head><body>
+<div class="marks"></div>
+<h1>SHIFT</h1>
+<p>How readable is your opponent?<br>Only reads that held up on later matches.</p>
+<div class="band"><span>VALORANT scouting for coaches</span><span><b>Promised</b> vs <b>happened</b></span></div>
+</body></html>
