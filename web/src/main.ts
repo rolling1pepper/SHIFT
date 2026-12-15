@@ -5,6 +5,7 @@ import { iconKey, iconLabel, iconSvg } from "./icons";
 import { drawMap, thumb } from "./map";
 import { TERMS, glossary } from "./glossary";
 import { saveButton } from "./snapshot";
+import { filtersSet, waysOut } from "./view";
 import type { Term } from "./glossary";
 import type { Marker, ZoneValue } from "./map";
 import { MIN_MATCHES, SHARE_STEPS, agentSample, compKey, contextIndex, gridCells, share, shareStep, spots, usualSpot } from "./model";
@@ -171,8 +172,7 @@ const zoom = () => innerWidth <= 560 ? 1.7 : innerWidth <= 1300 ? 1.45 : 1.2;
 /** On a phone the filters fold into one button that says how many are set. */
 let filtersOpen = false;
 function bar(...fields: HTMLElement[]) {
-  const set = [state.screen !== "predict" && state.side !== "def", state.screen === "map" && state.phase !== "setup",
-    Boolean(state.player), state.screen === "map" && Boolean(state.patch), state.screen === "map" && Boolean(state.comp)].filter(Boolean).length;
+  const set = filtersSet(state);
   const box = h("div", { class: `filters${filtersOpen ? " open" : ""}` },
     h("button", { type: "button", class: "filters-toggle", "data-key": "filters", "aria-expanded": String(filtersOpen),
       onclick: () => { filtersOpen = !filtersOpen; box.classList.toggle("open", filtersOpen); toggle.setAttribute("aria-expanded", String(filtersOpen)); },
@@ -380,18 +380,9 @@ function mapCard(found: Spot[]) {
 
 /** Ways out of "not enough evidence": each button changes one choice that is narrowing the view. At most three. */
 function fixes(): HTMLElement | null {
-  const other = state.side === "def" ? "att" : "def";
-  const best = mapOptions()[0]?.[0];
-  const ways: [string, Partial<State>][] = [
-    ...(state.player ? [[state.screen === "operator" ? "All holders" : "All players", { player: "" }] as [string, Partial<State>]] : []),
-    ...(state.patch || state.comp ? [["All patches and compositions", { patch: "", comp: "" }] as [string, Partial<State>]] : []),
-    ...(state.screen === "map" && state.phase !== "any" ? [["The whole round", { phase: "any" }] as [string, Partial<State>]] : []),
-    ...(state.screen === "home" && state.scope === "map" ? [["All maps", { scope: "all" }] as [string, Partial<State>]] : []),
-    ...(best && best !== state.map ? [[`Try ${title(best)}`, { map: best, scope: "map" }] as [string, Partial<State>]] : []),
-    ...(["map", "operator"].includes(state.screen) ? [[`Try ${other === "att" ? "attack" : "defense"}`, { side: other }] as [string, Partial<State>]] : []),
-  ];
-  return ways.length ? h("span", { class: "fixes" }, ...ways.slice(0, 3).map(([text, change]) =>
-    h("button", { type: "button", class: "fix", onclick: () => set(change) }, text))) : null;
+  const ways = waysOut(state, mapOptions()[0]?.[0]);
+  return ways.length ? h("span", { class: "fixes" }, ...ways.map(([text, change]) =>
+    h("button", { type: "button", class: "fix", onclick: () => set(change as Partial<State>) }, text))) : null;
 }
 
 function showTip(target: Element, lines: string[]) {

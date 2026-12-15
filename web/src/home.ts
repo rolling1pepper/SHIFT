@@ -7,7 +7,7 @@ import { drawMap } from "./map";
 import type { Marker } from "./map";
 import { gridCells, share, spots, usualSpot } from "./model";
 import type { Filters, Index, League, MapInfo, OneSide, Team } from "./model";
-import { percent, plural, points, title } from "./text";
+import { inTen, inTenNoun, percent, plural, points, title } from "./text";
 
 /** Where a card leads. The fields are the ones of the page state. */
 export type Target = Partial<Filters> & { screen: "map" | "predict" | "tells" | "operator"; view?: "all" | "zones"; ability?: string; zone?: number };
@@ -71,12 +71,6 @@ function setupMap(o: HomeOptions, c: OneSide) {
     binCm: o.index.bin_cm, zoom: Math.max(o.zoom, 1.5), selected: null, onSelect: () => {}, showTip: o.showTip, hideTip: o.hideTip });
 }
 
-/** "7 of 10" for 0.7: a share one can picture as rounds. */
-function inTen(k: number, n: number) {
-  const tenths = Math.round((10 * k) / n);
-  return k === n ? "In every" : tenths >= 10 ? "In nearly every" : `In ${tenths} of 10`;
-}
-
 function feature(o: HomeOptions, c: OneSide) {
   const v = sideVerdict(c), agent = title(c.agent), where = title(c.map), rest = otherSites(o, c);
   const players = c.players.map(([pid]) => o.team.players[pid] ?? pid);
@@ -84,7 +78,7 @@ function feature(o: HomeOptions, c: OneSide) {
   const [there, elsewhere] = [o.league.one_side.payoff.there, o.league.one_side.payoff.elsewhere];
   const record = ([k, n]: [number, number]) => `${k} of ${n}`;
   const map = setupMap(o, c);
-  const lead = `${inTen(c.k, c.n)} defense ${c.k === c.n || Math.round((10 * c.k) / c.n) >= 10 ? "round" : "rounds"} on ${where}, ${agent} starts everything on`;
+  const lead = `${inTen(c.k, c.n)} defense ${inTenNoun(c.k, c.n, "round")} on ${where}, ${agent} starts everything on`;
   const name = o.team.name;
   const versus = (value: number, text: string, quiet = false) => h("div", { class: quiet ? "quiet" : "" }, h("b", {}, percent(value)),
     h("span", {}, text, h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${percent(value)}` }))));

@@ -3,7 +3,9 @@ import { h, s } from "./dom";
 import type { Index, Team } from "./model";
 import { day, plural } from "./text";
 
-export type Screen = "home" | "map" | "predict" | "tells" | "operator";
+import type { Screen } from "./view";
+
+export type { Screen };
 export const SCREENS: readonly [Screen, string, string][] = [
   ["home", "Overview", "The strongest reads"], ["map", "Utility map", "Where their gadgets go"],
   ["predict", "Predictability", "Who repeats a setup"], ["tells", "Attack tells", "Which site comes next"],
