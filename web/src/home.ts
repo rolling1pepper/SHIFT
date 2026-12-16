@@ -170,6 +170,7 @@ function proof(league: League) {
   const { one_side, tells, operator } = league;
   const rows: [string, number, number, number, number | null, string][] = [
     ["All gadgets start on one side", one_side.tested, one_side.promised, one_side.happened, one_side.others, "other teams"],
+    ["The one read a team leads with", one_side.headlines.tested, one_side.headlines.promised, one_side.headlines.happened, one_side.headlines.others, "other teams"],
     ["A player's usual setup comes back", league.usual_tested, league.usual_promised, league.usual_happened, null, ""],
     ["Early utility gives the site away", tells.tested, tells.promised, tells.happened, tells.usual, "usual share"],
     ["Who holds the Operator", operator.holders.tested, operator.holders.promised, operator.holders.happened, 0.2, "one of five"],

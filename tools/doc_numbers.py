@@ -45,6 +45,9 @@ def facts(web):
         "side.there": (side["payoff"]["there"]["change"], "pts"), "side.elsewhere": (side["payoff"]["elsewhere"]["change"], "pts"),
         "side.there_low": (side["payoff"]["there"]["low"], "pts1"), "side.there_high": (side["payoff"]["there"]["high"], "pts1"),
         "side.elsewhere_low": (side["payoff"]["elsewhere"]["low"], "pts1"), "side.elsewhere_high": (side["payoff"]["elsewhere"]["high"], "pts1"),
+        "head.tested": (side["headlines"]["tested"], "int"), "head.promised": (side["headlines"]["promised"], "pct"),
+        "head.happened": (side["headlines"]["happened"], "pct"), "head.others": (side["headlines"]["others"], "pct"),
+        "head.above": (side["headlines"]["above_others"], "int"),
         "side.cases": (sum(len(t["one_side"]) for t in teams), "int"),
         "side.teams": (sum(bool(t["one_side"]) for t in teams), "int"),
         "holders.tested": (op["holders"]["tested"], "int"), "holders.promised": (op["holders"]["promised"], "pct"),
@@ -61,6 +64,14 @@ def facts(web):
         out |= {f"{key}.k": (c["k"], "int"), f"{key}.n": (c["n"], "int"), f"{key}.share": (c["k"] / c["n"], "pct"),
                 f"{key}.others": (c["others"], "pct"), f"{key}.teams": (c["teams"], "int"), f"{key}.above": (c["above"], "int"),
                 f"{key}.matches": (c["matches"], "int"), f"{key}.chance": (c["chance"], "pct")}
+    sensitivity = web.parent / "sensitivity.json"  # from tools/sensitivity.py
+    if sensitivity.exists():
+        variants = json.loads(sensitivity.read_text(encoding="utf-8"))
+        for name, v in variants.items():
+            out[f"sens.{name}.gap"] = (v["gap"], "pts1")
+            for row, r in v["rows"].items():
+                out |= {f"sens.{name}.{row}.promised": (r["promised"], "pct"), f"sens.{name}.{row}.happened": (r["happened"], "pct")}
+        out["sens.max_gap"] = (max(v["gap"] for v in variants.values()), "pts1")
     return {key: FORMATS[fmt](value) for key, (value, fmt) in out.items()}
 
 

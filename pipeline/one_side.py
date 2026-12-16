@@ -137,6 +137,29 @@ def payoff(groups, seed=0):
     return out
 
 
+def headlines(marked, alpha):
+    """The claim each team would lead with if it had been chosen on its early matches: the largest lift over other teams
+    (as on the overview screen), ties to the claim with more rounds. Choosing the most striking claim per team is itself a
+    selection, so these are scored separately from all claims. Rule fixed before the result was seen (Dec 16)."""
+    best = {}
+    for t in marked:
+        key, site, k, n, usual = t[:5]
+        rank = (chance(k, n, usual, alpha) - usual, n)
+        if key[0] not in best or rank > best[key[0]][0]:
+            best[key[0]] = (rank, t)
+    picked = [t for _, t in best.values()]
+    total = sum(t[6] for t in picked)
+    if not total:
+        return {"tested": 0, "rounds": 0, "promised": None, "happened": None, "others": None, "above_others": 0}
+
+    def mean(value):
+        return round(sum(value(t) * t[6] for t in picked) / total, 3)
+
+    return {"tested": len(picked), "rounds": total, "promised": mean(lambda t: chance(*t[2:5], alpha)),
+            "happened": mean(lambda t: t[5] / t[6]), "others": mean(lambda t: t[4]),
+            "above_others": sum(t[5] / t[6] > t[4] for t in picked)}
+
+
 def build(rounds, zones):
     """(claims per team, league-wide results)"""
     groups = starts(rounds, zones)
@@ -174,4 +197,5 @@ def build(rounds, zones):
         "alpha": alpha, "payoff": payoff(groups), "tested": len(marked), "rounds": total, "promised": mean(lambda t: chance(*t[2:5], alpha)),
         "happened": mean(lambda t: t[5] / t[6]), "raw": mean(lambda t: t[2] / t[3]), "others": mean(lambda t: t[4]),
         "above_others": sum(t[5] / t[6] > t[4] for t in enough), "above_others_tested": len(enough),
+        "headlines": headlines(marked, alpha),
         "calibration": calibration(points, (0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.01))}

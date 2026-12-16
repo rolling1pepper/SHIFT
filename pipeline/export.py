@@ -21,7 +21,7 @@ TIMESTAMP = re.compile(r"^\d{4}-\d\d-\d\dT")
 IDS = object()
 _COVERAGE = {"matches": None, "maps": None, "rounds": None, "first": None, "last": None}
 _TEAM = {"id": None, "name": None, "coverage": _COVERAGE}
-_BANDS = dict.fromkeys(("claims", "rounds", "promised", "happened"))
+_BANDS = dict.fromkeys(("claims", "rounds", "promised", "happened", "low", "high"))
 _TRACK = {**dict.fromkeys(("tested", "rounds", "promised", "happened", "raw", "prior")), "calibration": _BANDS}
 SCHEMAS = {
     "maps": {IDS: {"zones": None, "sites": {IDS: None}, "floor": None, "labels": None, "zone_shapes": None,
@@ -52,19 +52,19 @@ SCHEMAS = {
     "league": {
         **dict.fromkeys(("transitions", "marked", "min_matches", "min_rounds", "alpha", "usual_alpha", "index_held",
                          "index_tested", "usual_promised", "usual_happened", "usual_raw", "usual_tested")),
-        **dict.fromkeys(("index_calibration", "usual_calibration"),
-                        dict.fromkeys(("claims", "rounds", "promised", "happened"))),
+        **dict.fromkeys(("index_calibration", "usual_calibration"), _BANDS),
         "adaptation": {IDS: dict.fromkeys(("observed", "random", "low", "high", "rounds"))},
         "tells": {
             **dict.fromkeys(("alpha", "tested", "later_rounds", "promised", "happened", "usual", "raw", "others",
                              "above_usual", "above_usual_tested")),
-            "calibration": dict.fromkeys(("claims", "rounds", "promised", "happened")),
+            "calibration": _BANDS,
             "common": {IDS: dict.fromkeys(("ability", "zone", "site", "chance", "usual", "k", "n"))},
             "trust": {IDS: {IDS: {"right": None, "rounds": None}}}},
         "one_side": {
             **dict.fromkeys(("alpha", "tested", "rounds", "promised", "happened", "raw", "others", "above_others",
                              "above_others_tested")),
-            "payoff": {IDS: dict.fromkeys(("change", "low", "high", "rounds"))}, "calibration": _BANDS},
+            "payoff": {IDS: dict.fromkeys(("change", "low", "high", "rounds"))}, "calibration": _BANDS,
+            "headlines": dict.fromkeys(("tested", "rounds", "promised", "happened", "others", "above_others"))},
         "operator": {
             **dict.fromkeys(("full_buy", "min_matches", "min_rounds", "min_lean_cm", "buy_alpha", "holder_alpha", "spots")),
             "buys": _TRACK, "holders": _TRACK, "possession": dict.fromkeys(POSSESSION),

@@ -259,10 +259,13 @@ main:not(.home) .part { border-top: 3px solid var(--ink); padding-top: 14px; }
 .badge.good { color: var(--ok); font-weight: 650; }
 .badge.bad { color: var(--bad); font-weight: 650; }
 .calibration { width: 100%; max-width: 420px; display: block; }
+.calibration-figure { margin: 0; }
+.calibration-figure figcaption { font-size: 13px; max-width: 420px; margin-top: 4px; }
 .calibration text { font-size: 10.5px; fill: var(--ink-2); }
 .calibration circle { fill: var(--data); fill-opacity: .85; stroke: var(--ground); stroke-width: 1.5; }
 .gridline { stroke: var(--rule); }
 .ideal { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.interval { stroke: var(--ink); stroke-width: 1.25; fill: none; }
 
 /* Overview: three full-width bands. */
 main.home { display: block; padding: 0; }
@@ -424,6 +427,8 @@ tr.selected td { font-weight: 750; background: #fff; }
   .advice { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  .matches { gap: 12px; }
+  .ticks i { width: 28px; }
   h1 { font-size: 34px; }
   .sign .pick-button { font-size: 22px; height: 36px; padding-right: 24px; }
   .facts { gap: 0 10px; font-size: 13px; }

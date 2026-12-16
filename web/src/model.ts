@@ -80,7 +80,8 @@ export interface UsualClaim {
   player: string; ability: string; map: string; zones: number[]; k: number; n: number; matches: number; promised: number;
   early: number | null; later_k: number; later_n: number;
 }
-export interface Band { claims: number; rounds: number; promised: number; happened: number }
+/** One band of promises; `low`..`high` = 95% interval of what happened. */
+export interface Band { claims: number; rounds: number; promised: number; happened: number; low: number; high: number }
 export interface League {
   marked: number; min_matches: number; min_rounds: number; index_held: number; index_tested: number;
   index_calibration: Band[]; usual_calibration: Band[];
@@ -91,6 +92,8 @@ export interface League {
   };
   one_side: {
     tested: number; promised: number; happened: number; others: number;
+    /** The most striking read per team, chosen on early matches: is choosing it an inflation of its own? */
+    headlines: { tested: number; rounds: number; promised: number; happened: number; others: number; above_others: number };
     payoff: Record<string, { change: number; low: number; high: number; rounds: number }>;
   };
   operator: {

@@ -302,15 +302,24 @@ class UsualSetups:
         return out
 
 
-def calibration(points, edges):
-    """points: (promised, happened, rounds). One row per band of promises: rounds-weighted means."""
+def calibration(points, edges, rates=True, seed=0, draws=1000):
+    """points: (promised, happened, rounds). One row per band of promises: rounds-weighted means, and a 95% interval for
+    "happened". The interval redraws the band's claims and, when `happened` is a rate, the later rounds of each claim, so a band
+    of one claim or few rounds gets a wide interval."""
+    rng = np.random.default_rng(seed)
     out = []
     for lo, hi in zip(edges, edges[1:]):
         band = [p for p in points if lo <= p[0] < hi]
         n = sum(p[2] for p in band)
         if n:
+            rounds = np.array([p[2] for p in band])
+            happened = np.array([p[1] for p in band])
+            picked = rng.integers(0, len(band), (draws, len(band)))
+            hits = rng.binomial(rounds[picked], happened[picked]) / rounds[picked] if rates else happened[picked]
+            means = (hits * rounds[picked]).sum(axis=1) / rounds[picked].sum(axis=1)
             out.append({"claims": len(band), "rounds": n, "promised": round(sum(p[0] * p[2] for p in band) / n, 3),
-                        "happened": round(sum(p[1] * p[2] for p in band) / n, 3)})
+                        "happened": round(sum(p[1] * p[2] for p in band) / n, 3),
+                        "low": round(float(np.percentile(means, 2.5)), 3), "high": round(float(np.percentile(means, 97.5)), 3)})
     return out
 
 
@@ -379,7 +388,7 @@ def build(rounds, zones):
     league = {
         "transitions": len(trans), "marked": MARKED, "min_matches": MIN_MATCHES, "min_rounds": MIN_ROUNDS,
         "alpha": alpha, "usual_alpha": usual_alpha,
-        "index_calibration": calibration(points, (-1, -0.1, -0.05, 0, 0.05, 0.1, 1)),
+        "index_calibration": calibration(points, (-1, -0.1, -0.05, 0, 0.05, 0.1, 1), rates=False),
         "index_held": sum(held), "index_tested": len(held),
         "usual_calibration": calibration(promises, (0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.01)),
         "usual_promised": round(sum(p[0] * p[2] for p in promises) / total, 3),

@@ -36,14 +36,42 @@ The numbers on screen then use all matches. Nothing seen in fewer than 3 matches
 | Early utility gives the site away | <!--n:tells.tested-->1,397 | <!--n:tells.promised-->67% | <!--n:tells.happened-->68% | <!--n:tells.usual-->44%, the team's usual share |
 | A player's usual setup comes back | <!--n:usual.tested-->516 | <!--n:usual.promised-->57% | <!--n:usual.happened-->56% | – |
 | Every gadget starts on one side | <!--n:side.tested-->53 | <!--n:side.promised-->65% | <!--n:side.happened-->62% | <!--n:side.others-->44%, other teams |
+| The one read a team leads with | <!--n:head.tested-->40 | <!--n:head.promised-->64% | <!--n:head.happened-->61% | <!--n:head.others-->41%, other teams |
 | Who holds the Operator | <!--n:holders.tested-->316 | <!--n:holders.promised-->28% | <!--n:holders.happened-->30% | 20%, one of five |
 | How often they have the Operator | <!--n:buys.tested-->466 | <!--n:buys.promised-->19% | <!--n:buys.happened-->21% | <!--n:buys.others-->19%, other teams |
+
+"The one read a team leads with" checks the choice of the headline itself. Picking the most striking read of each team is a
+selection of its own, so we repeated it on early matches only: for every team the one-sided read with the largest lift over other
+teams, scored on its later matches. It still came true about as often as promised, and above other teams for
+<!--n:head.above-->35 of <!--n:head.tested-->40 teams. The rule was written down before the result was seen.
 
 A player who repeats setups more or less than others keeps doing so: <!--n:index.held-->179 of <!--n:index.tested-->228 differences
 (<!--n:index.share-->79%) pointed the same way later.
 
 Every number above, and every marked number in this file and the README, is checked against the pipeline's output by
 `tools/doc_numbers.py`.
+
+## Does it depend on our settings?
+
+Two settings could flatter the track records: where matches are split into earlier and later (60/40), and how strongly small
+samples are pulled toward the baseline (fitted on early matches). `tools/sensitivity.py` scores every claim again with a 50/50 and a
+70/30 split, and with the pull forced to half and to double the fitted one. The variants and the test were fixed before we ran it:
+a variant holds if promised and happened differ by at most 5 points for every kind of claim.
+
+| Promised → happened | 60/40, fitted | 50/50 | 70/30 | pull × ½ | pull × 2 |
+|---|---|---|---|---|---|
+| Early utility gives the site away | <!--n:sens.base.tells.promised-->67% → <!--n:sens.base.tells.happened-->68% | <!--n:sens.split50.tells.promised-->68% → <!--n:sens.split50.tells.happened-->67% | <!--n:sens.split70.tells.promised-->68% → <!--n:sens.split70.tells.happened-->68% | <!--n:sens.pull_half.tells.promised-->68% → <!--n:sens.pull_half.tells.happened-->68% | <!--n:sens.pull_double.tells.promised-->67% → <!--n:sens.pull_double.tells.happened-->67% |
+| A player's usual setup comes back | <!--n:sens.base.usual.promised-->57% → <!--n:sens.base.usual.happened-->56% | <!--n:sens.split50.usual.promised-->60% → <!--n:sens.split50.usual.happened-->56% | <!--n:sens.split70.usual.promised-->58% → <!--n:sens.split70.usual.happened-->55% | <!--n:sens.pull_half.usual.promised-->59% → <!--n:sens.pull_half.usual.happened-->56% | <!--n:sens.pull_double.usual.promised-->55% → <!--n:sens.pull_double.usual.happened-->56% |
+| Every gadget starts on one side | <!--n:sens.base.side.promised-->65% → <!--n:sens.base.side.happened-->62% | <!--n:sens.split50.side.promised-->66% → <!--n:sens.split50.side.happened-->60% | <!--n:sens.split70.side.promised-->61% → <!--n:sens.split70.side.happened-->56% | <!--n:sens.pull_half.side.promised-->68% → <!--n:sens.pull_half.side.happened-->61% | <!--n:sens.pull_double.side.promised-->59% → <!--n:sens.pull_double.side.happened-->56% |
+| The one read a team leads with | <!--n:sens.base.headline.promised-->64% → <!--n:sens.base.headline.happened-->61% | <!--n:sens.split50.headline.promised-->64% → <!--n:sens.split50.headline.happened-->59% | <!--n:sens.split70.headline.promised-->58% → <!--n:sens.split70.headline.happened-->51% | <!--n:sens.pull_half.headline.promised-->65% → <!--n:sens.pull_half.headline.happened-->62% | <!--n:sens.pull_double.headline.promised-->56% → <!--n:sens.pull_double.headline.happened-->50% |
+| Who holds the Operator | <!--n:sens.base.holders.promised-->28% → <!--n:sens.base.holders.happened-->30% | <!--n:sens.split50.holders.promised-->30% → <!--n:sens.split50.holders.happened-->30% | <!--n:sens.split70.holders.promised-->28% → <!--n:sens.split70.holders.happened-->28% | <!--n:sens.pull_half.holders.promised-->29% → <!--n:sens.pull_half.holders.happened-->30% | <!--n:sens.pull_double.holders.promised-->26% → <!--n:sens.pull_double.holders.happened-->30% |
+| How often they have the Operator | <!--n:sens.base.buys.promised-->19% → <!--n:sens.base.buys.happened-->21% | <!--n:sens.split50.buys.promised-->19% → <!--n:sens.split50.buys.happened-->21% | <!--n:sens.split70.buys.promised-->20% → <!--n:sens.split70.buys.happened-->22% | <!--n:sens.pull_half.buys.promised-->19% → <!--n:sens.pull_half.buys.happened-->21% | <!--n:sens.pull_double.buys.promised-->19% → <!--n:sens.pull_double.buys.happened-->21% |
+| Largest gap, points | <!--n:sens.base.gap-->2.8 | <!--n:sens.split50.gap-->5.9 | <!--n:sens.split70.gap-->7.1 | <!--n:sens.pull_half.gap-->6.6 | <!--n:sens.pull_double.gap-->6.0 |
+
+Attack tells, usual setups and the Operator reads hold in every variant. **One-sided starts do not**: with other settings they
+promise up to <!--n:sens.max_gap-->7.1 points more than happens, always in the same direction: the careful estimate shown for a
+one-sided read may be a few points too high. These rows also rest on the fewest claims. We did not change the
+settings after seeing this; the app keeps the ones fitted on early matches, and this is listed under Limits.
 
 ## What we left out
 
@@ -95,7 +123,9 @@ belongs to cannot be told from these data, so a read that depends on it does not
 - Attack tells count only rounds with a plant, and most of their signal comes from the map, not from the team.
 - Teams with few matches get few claims. The app says so instead of guessing.
 - "The opponent will choose the other site" is our reasoning, not a measurement.
-- For one-sided starts, the strength of the pull was made more careful after we saw a first result that promised too much.
+- For one-sided starts, the strength of the pull was made more careful after we saw a first result that promised too much. With
+  other split points or pulls their estimates promise up to <!--n:sens.max_gap-->7.1 points more than happens (see "Does it depend on our
+  settings?"); read them as a few points optimistic.
 - A read can hang on one device near a zone border, as the Haven read did. Placing devices by the aim of the cast is not done yet; if
   it is, its rule and settings will be fixed before looking at the results.
 

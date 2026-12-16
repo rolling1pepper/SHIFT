@@ -94,8 +94,17 @@ def test_random_order_shows_no_adaptation():
 
 
 def test_calibration_weights_by_rounds():
-    assert calibration([(0.1, 0, 10), (0.2, 1, 30)], (0, 0.5, 1)) == [
-        {"claims": 2, "rounds": 40, "promised": 0.175, "happened": 0.75}]
+    band, = calibration([(0.1, 0, 10), (0.2, 1, 30)], (0, 0.5, 1))
+    assert {k: band[k] for k in ("claims", "rounds", "promised", "happened")} == {
+        "claims": 2, "rounds": 40, "promised": 0.175, "happened": 0.75}
+    assert 0 <= band["low"] < 0.75 < band["high"] <= 1
+
+
+def test_calibration_interval_is_wide_for_few_rounds():
+    few, = calibration([(0.6, 0.6, 5)], (0, 1))
+    many, = calibration([(0.6, 0.6, 500)], (0, 1))
+    assert few["high"] - few["low"] > 3 * (many["high"] - many["low"])
+    assert many["low"] < 0.6 < many["high"]
 
 
 def synthetic_rounds():

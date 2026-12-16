@@ -66,3 +66,14 @@ def test_payoff_compares_equal_kits_only(zones):
     _, league = build(rounds + [poor], zones)
     assert league["payoff"]["elsewhere"]["change"] == -1 and league["payoff"]["elsewhere"]["rounds"] == 24
     assert "there" not in league["payoff"]
+
+
+def test_headline_is_the_largest_lift_per_team():
+    from pipeline.one_side import headlines
+    # (key, site, k, n, usual, later k, later n): team T has two claims, U one
+    marked = [(("T", "m", "cypher"), "A", 12, 15, 0.3, 6, 10), (("T", "m2", "cypher"), "B", 9, 15, 0.4, 2, 10),
+              (("U", "m", "cypher"), "A", 10, 15, 0.3, 5, 10)]
+    h = headlines(marked, 10)
+    assert h["tested"] == 2 and h["rounds"] == 20 and h["happened"] == 0.55 and h["others"] == 0.3
+    assert h["above_others"] == 2
+    assert headlines([], 10)["tested"] == 0
