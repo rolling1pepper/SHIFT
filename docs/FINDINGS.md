@@ -296,3 +296,14 @@ teams (95% interval by series):
 Without the control for gadgets and money it looked like a pure loss (+0.6 and −3.0): poor rounds are more often one-sided. With the
 same team compared only with itself, the numbers point the same way but the intervals touch zero. So: a fair bet, as long as the
 opponent does not know. That last step is reasoning, not a measurement.
+
+**The choice of the headline (Dec 16).** Rule written down first: per team, among the claims made on early matches, the one with the
+largest lift over other teams (ties: more rounds), scored on later matches. 40 teams, 726 later rounds: promised 64%, happened 61%,
+other teams 41%; 35 of 40 above other teams. Choosing the most striking read per team does not inflate it beyond the claims as a whole.
+
+**Sensitivity to the settings (Dec 16, `tools/sensitivity.py`).** Variants and test fixed in advance: split 50/50 and 70/30, pull forced
+to half and double the fitted one; a variant holds if promised and happened are within 5 points for every kind of claim. Tells, usual
+setups, Operator holders and buys stay within 4.4 points in every variant. One-sided starts and the headline read miss: largest gaps 5.9
+(50/50), 7.1 (70/30), 6.6 (half pull), 6.0 (double pull), always promising too much; with double pull only 18 claims (13 headlines)
+remain. Nothing was retuned; METHOD.md lists it under Limits. Calibration bands now carry a 95% interval (claims and later rounds
+resampled, 1,000 draws), drawn on the promised-vs-happened charts.
