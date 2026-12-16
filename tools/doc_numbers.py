@@ -5,6 +5,7 @@ computes every named number from the aggregates in `derived/web` and compares, o
 
 Usage:  python tools/doc_numbers.py            # check; exit 1 on a difference or an unknown name
         python tools/doc_numbers.py --write    # put the current numbers in
+        python tools/doc_numbers.py --plain FILE   # print FILE without the markers, to paste elsewhere
 """
 import argparse
 import json
@@ -13,7 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = [ROOT / "README.md", ROOT / "docs" / "METHOD.md", ROOT / "AI_SHOWCASE.md"]
+DOCS = [ROOT / "README.md", ROOT / "docs" / "METHOD.md", ROOT / "AI_SHOWCASE.md", ROOT / "docs" / "DEVPOST.md"]  # the last one is local
 MARK = re.compile(r"<!--n:(?P<key>[\w.]+)-->(?P<value>[\d,.]+%?)")
 CLOUD9 = "3429"  # Cloud9 GC
 
@@ -95,10 +96,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--web", type=Path, default=ROOT / "derived" / "web")
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--plain", type=Path, help="print this file without the markers")
     a = ap.parse_args()
+    if a.plain:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(re.sub(r"<!--n:[\w.]+-->", "", a.plain.read_text(encoding="utf-8")))
+        return
     known = facts(a.web)
     bad = 0
-    for path in DOCS:
+    for path in (p for p in DOCS if p.exists()):
         text = path.read_text(encoding="utf-8")
         new, found = update(text, known)
         for key, written, computed in found:
