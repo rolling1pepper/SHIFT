@@ -51,7 +51,13 @@ ws.addEventListener("message", ({ data }) => {
   if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") caught.push(`console: ${m.params.args.map((a) => a.value ?? a.description).join(" ")}`);
   if (m.method === "Log.entryAdded" && m.params.entry.level === "error") caught.push(`log: ${m.params.entry.text} ${m.params.entry.url ?? ""}`);
 });
-const send = (method, params = {}) => new Promise((done) => { const id = ++next; waiting.set(id, done); ws.send(JSON.stringify({ id, method, params })); });
+// A reply can be lost when the page reloads under a call (the dev server reloads it after every code change): give up after 20 s.
+const send = (method, params = {}) => new Promise((done) => {
+  const id = ++next;
+  const timer = setTimeout(() => { waiting.delete(id); done({ error: { message: `no reply to ${method} in 20 s` } }); }, 20000);
+  waiting.set(id, (m) => { clearTimeout(timer); done(m); });
+  ws.send(JSON.stringify({ id, method, params }));
+});
 async function run(fn, ...input) {
   const r = await send("Runtime.evaluate", { expression: `(${fn})(...${JSON.stringify(input)})`, awaitPromise: true, returnByValue: true });
   if (r.error) throw new Error(`browser: ${r.error.message}`);
