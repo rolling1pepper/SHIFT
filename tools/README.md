@@ -4,7 +4,7 @@
 |---|---|
 | `build_site.py` | Builds the web app into `web/dist` and checks that it holds only aggregates. The only way to build what may be published. |
 | `check_no_data.py` | Scans the whole git history for licensed data (event feeds, extracts, `derived/`). Run before every push. |
-| `doc_numbers.py` | Checks every marked number in `README.md` and `docs/METHOD.md` against the pipeline's output; `--write` updates them. |
+| `doc_numbers.py` | Checks every marked number in `README.md`, `docs/METHOD.md` and `AI_SHOWCASE.md` against the pipeline's output; `--write` updates them. |
 | `sensitivity.py` | Scores every kind of claim again with other split points and pulls (`derived/sensitivity.json`, several minutes). |
 | `smoke_site.mjs` | Opens every team, map and screen of a running site in headless Chrome and reports errors and broken text; `--phone` uses a 390 px screen. |
 | `grid_check.py`, `grid_check2.py` | Check what a GRID Open Access key can see (not used by the app). |

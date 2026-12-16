@@ -5,7 +5,19 @@ utility gives away, and how their Operator changes their tempo — and only show
 model had not seen.
 
 Entry to **Sky's The Limit 2026 — Cloud9 x JetBrains Hackathon**, Category 1 (VALORANT / Game Changers).
-Built in PyCharm. How it works and how often its claims come true: [docs/METHOD.md](docs/METHOD.md). Every measurement: [docs/FINDINGS.md](docs/FINDINGS.md).
+
+[![checks](https://github.com/rolling1pepper/SHIFT/actions/workflows/ci.yml/badge.svg)](https://github.com/rolling1pepper/SHIFT/actions/workflows/ci.yml)
+
+## For judges: three minutes
+- **Live demo:** https://rolling1pepper.github.io/SHIFT/ (a static site, aggregates only; it opens on Cloud9 GC).
+- **Demo video:** link in the Devpost submission.
+- **The Cloud9 insight:** the Overview screen. Method, evidence and why it is not the Haven read we first had:
+  [docs/METHOD.md](docs/METHOD.md#the-cloud9-insight).
+- **Can the numbers be trusted?** Each kind of claim is made on earlier matches and scored on later ones. The bottom of
+  the Overview shows the result. The write-up also scores the choice of each team's headline read and repeats everything with
+  other settings: [docs/METHOD.md](docs/METHOD.md#does-it-hold).
+- **How it was built:** in PyCharm, with an AI pair whose every number had to be proven: [AI_SHOWCASE.md](AI_SHOWCASE.md).
+- **Every measurement**, including the ideas that failed: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ![The overview: the strongest read on Cloud9 GC, its evidence match by match, and the setup on our own floor plan](docs/img/overview.png)
 
@@ -76,10 +88,10 @@ npm run dev      # or: npm run build, npm test
 
 Check the site the way a judge would: with the app running, `node tools/smoke_site.mjs http://localhost:5173/` opens every
 team, every map it played and every screen in a headless Chrome or Edge, and reports exceptions, console errors, broken text
-("NaN", "undefined") and empty screens.
+("NaN", "undefined") and empty screens; `--phone` does the same on a 390 px screen and reports anything wider than it.
 
-Numbers in this README and in `docs/METHOD.md` are checked against the pipeline: `python tools/doc_numbers.py`
-(`--write` puts the current ones in).
+Numbers in this README, `docs/METHOD.md` and `AI_SHOWCASE.md` are checked against the pipeline: `python tools/doc_numbers.py`
+(`--write` puts the current ones in). `python tools/sensitivity.py` scores every kind of claim again with other settings.
 
 ## Build the public site
 `python tools/build_site.py` builds `web/dist` and then checks every file: only expected files and fields, no match ids or
@@ -95,6 +107,13 @@ python analysis/tells.py derived/rounds
 python analysis/shift_setups.py derived/rounds derived/maps.json
 ```
 Everything in `derived/` is built from licensed data and is git-ignored.
+
+## Built with
+- **PyCharm** (JetBrains) for all of it: the Python pipeline and its tests (pytest runner), the TypeScript web app, the
+  research scripts, git. The project settings are committed in `.idea/` (personal files excluded).
+- How the work with an AI assistant was organised and checked: [AI_SHOWCASE.md](AI_SHOWCASE.md).
+- Python 3 with NumPy, SciPy, scikit-learn and zstandard; Vite, TypeScript and Vitest, no UI framework; the Overpass typeface.
+- GitHub Actions runs the tests, the web build and the data scan on every push.
 
 ## Data and credits
 - Match data: GRID / Riot Games via the hackathon data repository (proprietary, hackathon-only license; not included).

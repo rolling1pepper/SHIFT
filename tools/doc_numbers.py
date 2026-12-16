@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = [ROOT / "README.md", ROOT / "docs" / "METHOD.md"]
+DOCS = [ROOT / "README.md", ROOT / "docs" / "METHOD.md", ROOT / "AI_SHOWCASE.md"]
 MARK = re.compile(r"<!--n:(?P<key>[\w.]+)-->(?P<value>[\d,.]+%?)")
 CLOUD9 = "3429"  # Cloud9 GC
 
