@@ -15,7 +15,7 @@ import { homeScreen } from "./home";
 import { operatorScreen } from "./operator";
 import { tellsScreen } from "./tells";
 import { percent, plural, title } from "./text";
-import { footer, header, listenForKeys, placeTabBar, recent, remember, trackPixel } from "./frame";
+import { footer, header, listenForKeys, placeTabBar, recent, remember, say, trackPixel } from "./frame";
 import type { Screen } from "./frame";
 import type { Context, Filters, Index, League, MapInfo, Phase, Side, Spot, Team, TeamEntry } from "./model";
 
@@ -58,10 +58,24 @@ const state: State = {
   team: DEFAULT_TEAM, map: "", side: "def", phase: "setup", player: "", patch: "", comp: "", ability: "", view: "all",
 };
 
-async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(`${import.meta.env.BASE_URL}${path}`);
-  if (!response.ok) throw new Error(`${path}: ${response.status}`);
-  return response.json() as Promise<T>;
+/** One retry: a dropped request on a slow connection should not cost the page. */
+async function getJson<T>(path: string, tries = 2): Promise<T> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}${path}`);
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return await (response.json() as Promise<T>);
+  } catch (error) {
+    if (tries <= 1) throw error;
+    await new Promise((done) => setTimeout(done, 800));
+    return getJson<T>(path, tries - 1);
+  }
+}
+
+/** Before the first team is shown the page has nothing to keep; after it, a failed switch keeps the current team. */
+function failTeam(error: unknown) {
+  if (!team) return fail(error);
+  console.error(error);
+  say("That team could not be loaded. Check the connection and try again.");
 }
 
 const playerName = (pid: string) => team.players[pid] ?? pid;
@@ -150,7 +164,7 @@ function opponentPicker() {
   const before = recent().filter((id) => id !== state.team).map((id) => teams.find((t) => t.id === id)).filter((t) => t !== undefined);
   return pick("Team", state.team, [...(before.length ? [{ label: "Recent", choices: before.map(choice) }] : []),
     ...SAMPLES.map(([label, fits]) => ({ label, choices: teams.filter((t) => fits(t.coverage.matches)).map(choice) }))],
-  (id) => void openTeam(id).catch(fail));
+  (id) => void openTeam(id).catch(failTeam));
 }
 
 // Attack tells is about attack only; the other screens start on defense.
@@ -446,7 +460,8 @@ function render() {
 function fail(error: unknown) {
   console.error(error);
   app.replaceChildren(h("header", { class: "sign" }, h("h1", {}, "SHIFT")),
-    h("p", { class: "note warn" }, "The data could not be loaded. Check the connection and reload the page."));
+    h("p", { class: "note warn" }, "The data could not be loaded. Check the connection and ",
+      h("button", { type: "button", class: "link", onclick: () => location.reload() }, "reload the page"), "."));
 }
 
 function readAddress() {
@@ -465,7 +480,7 @@ async function start() {
   // Our own address updates use replaceState, which does not fire this: only links and typed addresses do.
   addEventListener("hashchange", () => {
     readAddress();
-    openAddress().then(() => scrollTo(0, 0), fail);
+    openAddress().then(() => scrollTo(0, 0), failTeam);
   });
 }
 start().catch(fail);

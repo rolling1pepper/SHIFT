@@ -1,7 +1,8 @@
 // Walk the site the way a judge might: every team, every map it played, every screen and view, and report what breaks.
 //
-// Usage:  node tools/smoke_site.mjs [site address] [--teams N]
+// Usage:  node tools/smoke_site.mjs [site address] [--teams N] [--phone]
 //         node tools/smoke_site.mjs [site address] --team <id>
+// --phone: a 390 px wide touch screen; also reports anything wider than the screen.
 //         (the site must be running, e.g. `cd web && npm run dev`; default http://localhost:5173/)
 // Needs Chrome or Edge; set CHROME to its path if it is not in the usual place. Drives the browser through the DevTools
 // protocol, so nothing has to be installed. Exit code 1 when a page throws, logs an error or shows broken text.
@@ -14,6 +15,7 @@ const args = process.argv.slice(2);
 const base = args.find((a) => /^https?:/.test(a)) ?? "http://localhost:5173/";
 const limit = Number(args[args.indexOf("--teams") + 1]) || Infinity;
 const only = args.includes("--team") ? args[args.indexOf("--team") + 1].split(",") : null; // team ids, comma separated
+const phone = args.includes("--phone");
 const PORT = 9341;
 const browser = [process.env.CHROME, "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium",
@@ -60,6 +62,7 @@ async function run(fn, ...input) {
 await send("Runtime.enable");
 await send("Log.enable");
 await send("Page.enable");
+if (phone) await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
 async function load() {
   await send("Page.navigate", { url: base });
   for (let i = 0; i < 100; i++) {
@@ -100,6 +103,13 @@ const check = (screen) => {
   if (screen === "map" && !app.querySelector("main svg.map")) {
     const tab = app.querySelector('nav [aria-current="page"]')?.dataset.key, head = app.querySelector("main h2")?.textContent;
     found.push(`no map on the utility map (showing ${tab}: "${head}"; address now ${location.hash})`);
+  }
+  if (document.documentElement.scrollWidth > innerWidth + 1) {
+    // The outermost element that sticks out, unless it sits in a box that scrolls sideways on purpose.
+    const scrolls = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return true; return false; };
+    const out = [...app.querySelectorAll("*")].find((e) => e.getBoundingClientRect().right > innerWidth + 1 && !scrolls(e));
+    const name = out ? `${out.tagName.toLowerCase()}${out.className && typeof out.className === "string" ? "." + out.className.trim().split(/\s+/).join(".") : ""}` : "?";
+    found.push(`page is ${document.documentElement.scrollWidth} px wide on a ${innerWidth} px screen (first: ${name})`);
   }
   const notes = [...app.querySelectorAll(".no-evidence")];
   return { found, notes: notes.length, bare: notes.filter((n) => !n.querySelector(".fixes")).length };
