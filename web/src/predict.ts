@@ -26,8 +26,8 @@ function status(c: RepeatClaim) {
     return h("span", { class: "badge" }, `New: earlier matches showed no clear difference, then ${text}`);
   }
   return c.status === "held"
-    ? h("span", { class: "badge good" }, `✓ Held: ${text}`)
-    : h("span", { class: "badge bad" }, `✕ Not confirmed: ${text}`);
+    ? h("span", { class: "badge good" }, `✓ Confirmed on later matches: ${text}`)
+    : h("span", { class: "badge bad" }, `✕ Not confirmed on later matches: ${text}`);
 }
 
 function scale(c: RepeatClaim) {
